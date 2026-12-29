@@ -161,7 +161,7 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <main className="relative min-h-screen w-full overflow-x-hidden bg-[var(--color-obsidian)]">
-        {/* Actual live Srinivaga Textiles landing page — remains behind auth card with smooth blur */}
+        {/* Actual live Sri Vinayaga Textiles landing page — remains behind auth card with smooth blur */}
         <div
           aria-hidden={isAuthOpen}
           className={`transition-[filter] duration-300 ${isAuthOpen ? 'pointer-events-none select-none' : ''}`}
@@ -182,7 +182,7 @@ export function App() {
               title="Welcome Back"
               subtitle={
                 isVerifiedUser
-                  ? 'You are signed in to your Srinivaga Textiles account.'
+                  ? 'You are signed in to your Sri Vinayaga Textiles account.'
                   : 'Sign in to discover your favourite sarees.'
               }
               onClose={() => navigate('/')}
@@ -235,7 +235,7 @@ export function App() {
               key="auth-signup"
               compact
               title="Create Your Account"
-              subtitle="Join Srinivaga Textiles and explore timeless elegance."
+              subtitle="Join Sri Vinayaga Textiles and explore timeless elegance."
               onClose={() => navigate('/')}
             >
               {isVerifiedUser && user ? (
@@ -311,7 +311,7 @@ export function App() {
             <AuthShell
               key="auth-reset"
               title="Set New Password"
-              subtitle="Choose a strong new password for your Srinivaga Textiles account."
+              subtitle="Choose a strong new password for your Sri Vinayaga Textiles account."
               onClose={() => navigate('/')}
             >
               <ResetPasswordForm onSuccess={() => navigate('/login', true)} />

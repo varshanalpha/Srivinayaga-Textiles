@@ -20,8 +20,8 @@ const INFO_CONTENT: Record<
   },
   about: {
     title: 'Our Heritage',
-    subtitle: 'Srinivaga Textiles',
-    body: 'Rooted in classical South Indian weaving traditions, every Srinivaga saree celebrates master craftsmanship, pure mulberry silk, and timeless zari motifs.',
+    subtitle: 'Sri Vinayaga Textiles',
+    body: 'Rooted in classical South Indian weaving traditions, every Sri Vinayaga saree celebrates master craftsmanship, pure mulberry silk, and timeless zari motifs.',
   },
   contact: {
     title: 'Connect With Us',
@@ -73,7 +73,7 @@ export function PreviewModal({ modal, onClose }: PreviewModalProps) {
 
             <img
               src="/assets/Logo.png"
-              alt="Srinivaga Textiles"
+              alt="Sri Vinayaga Textiles"
               className="mx-auto mb-4 h-16 w-auto object-contain"
               draggable={false}
             />

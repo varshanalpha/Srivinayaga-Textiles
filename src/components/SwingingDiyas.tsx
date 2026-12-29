@@ -26,7 +26,7 @@ const FLAME_ANCHORS: ReadonlyArray<{ x: number; y: number }> = [
   { x: 71.9, y: 73.71 },
 ];
 
-// Positioned to match the approved SRINIVAGA TEXTILES temple reference composition
+// Positioned to match the approved SRI VINAYAGA TEXTILES temple reference composition
 const DIYAS: DiyaPlacement[] = [
   {
     id: 'diya-left',

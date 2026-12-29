@@ -33,12 +33,12 @@ export function ShopPage({ user, signingOut, onBackHome, onSignOut }: ShopPagePr
         <button
           type="button"
           onClick={onBackHome}
-          aria-label="Return to Srinivaga Textiles showcase"
+          aria-label="Return to Sri Vinayaga Textiles showcase"
           className="cursor-pointer"
         >
           <img
             src="/assets/Logo.png"
-            alt="Srinivaga Textiles"
+            alt="Sri Vinayaga Textiles"
             className="h-12 w-auto object-contain sm:h-14"
             draggable={false}
           />
@@ -91,7 +91,7 @@ export function ShopPage({ user, signingOut, onBackHome, onSignOut }: ShopPagePr
           </h1>
 
           <p className="mx-auto mt-3 max-w-xl text-[15px] leading-relaxed text-[#462d22]">
-            Your email ({user.email}) is verified and your private Srinivaga Textiles shopping session is active.
+            Your email ({user.email}) is verified and your private Sri Vinayaga Textiles shopping session is active.
           </p>
 
           <div className="mt-10 grid gap-4 text-left sm:grid-cols-3">

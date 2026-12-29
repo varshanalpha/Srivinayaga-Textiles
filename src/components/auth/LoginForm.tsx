@@ -216,7 +216,7 @@ export function LoginForm({
 
       {/* Footer Switch Link */}
       <p className="pt-2 text-center text-[13.5px] sm:text-[14px] text-[#2e1c16]">
-        New to Srinivaga Textiles?{' '}
+        New to Sri Vinayaga Textiles?{' '}
         <button
           type="button"
           onClick={onSwitchToSignup}

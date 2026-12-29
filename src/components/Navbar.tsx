@@ -71,7 +71,7 @@ export function Navbar({ activeNav, onSelectNav, onOpenAuth }: NavbarProps) {
             setExploreOpen(false);
             setMobileMenuOpen(false);
           }}
-          aria-label="Srinivaga Textiles — Home"
+          aria-label="Sri Vinayaga Textiles — Home"
           className="relative z-50 block shrink-0 lg:mt-[2.1vh] lg:ml-[4.9vw]"
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
@@ -79,7 +79,7 @@ export function Navbar({ activeNav, onSelectNav, onOpenAuth }: NavbarProps) {
         >
           <img
             src="/assets/Logo.png"
-            alt="Srinivaga Textiles logo"
+            alt="Sri Vinayaga Textiles logo"
             className="h-auto w-[108px] select-none object-contain sm:w-[132px] lg:w-[11.4vw] lg:min-w-[138px] lg:max-w-[235px]"
             draggable={false}
           />

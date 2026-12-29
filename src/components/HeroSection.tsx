@@ -24,7 +24,7 @@ export function HeroSection({
   return (
     <section
       id="home"
-      aria-label="Srinivaga Textiles Hero"
+      aria-label="Sri Vinayaga Textiles Hero"
       className="relative flex min-h-screen w-full flex-col overflow-hidden bg-[var(--color-obsidian)] lg:h-screen lg:min-h-[600px]"
     >
       {/* LAYER 1: Native Clean Temple Background (all three original diyas removed) */}
@@ -65,7 +65,7 @@ export function HeroSection({
         <SilkSareeCanvas
           imageSrc="/assets/Landing-Page-Asset-1.png"
           maskSrc="/assets/saree-mask.png"
-          alt="Model gracefully draped in a maroon-red Srinivaga silk saree with intricate gold zari detailing and jasmine flowers"
+          alt="Model gracefully draped in a maroon-red Sri Vinayaga silk saree with intricate gold zari detailing and jasmine flowers"
           className="ml-auto block h-auto w-[96%] max-w-[540px] select-none object-contain object-bottom sm:w-[76%] sm:max-w-[620px] md:w-[68%] md:max-w-[680px] lg:absolute lg:bottom-[-2.2%] lg:right-[1.8%] lg:ml-0 lg:h-[96.2vh] lg:w-auto lg:max-w-[66vw] xl:right-[2.2%]"
         />
       </motion.div>
