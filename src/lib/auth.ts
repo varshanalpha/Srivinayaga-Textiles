@@ -3,12 +3,14 @@ import { isSupabaseConfigured, supabase } from './supabase';
 
 const REMEMBER_KEY = 'svt_remember_me';
 const SESSION_MARKER = 'svt_session_active';
+const PENDING_EMAIL_KEY = 'svt_pending_verification_email';
 
 export interface AuthResult<T = null> {
   ok: boolean;
   data?: T;
   message?: string;
   needsEmailConfirmation?: boolean;
+  email?: string;
 }
 
 export type PasswordStrengthLevel = 'none' | 'weak' | 'medium' | 'strong';
@@ -28,6 +30,34 @@ export function isValidMobile(mobile: string): boolean {
   return digits.length >= 10 && digits.length <= 15;
 }
 
+export function isUserEmailVerified(user: User | null | undefined): boolean {
+  return Boolean(user?.email_confirmed_at || (user as { confirmed_at?: string } | null)?.confirmed_at);
+}
+
+export function savePendingVerificationEmail(email: string): void {
+  try {
+    sessionStorage.setItem(PENDING_EMAIL_KEY, email.trim());
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
+export function getPendingVerificationEmail(): string {
+  try {
+    return sessionStorage.getItem(PENDING_EMAIL_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function clearPendingVerificationEmail(): void {
+  try {
+    sessionStorage.removeItem(PENDING_EMAIL_KEY);
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
 export function evaluatePasswordStrength(password: string): PasswordStrength {
   if (!password) {
     return { level: 'none', score: 0, label: '' };
@@ -42,11 +72,8 @@ export function evaluatePasswordStrength(password: string): PasswordStrength {
   if (password.length < 6 || points <= 1) {
     return { level: 'weak', score: 1, label: 'Weak' };
   }
-  if (points === 2) {
-    return { level: 'medium', score: 2, label: 'Medium' };
-  }
-  if (points === 3) {
-    return { level: 'medium', score: 3, label: 'Medium' };
+  if (points <= 3) {
+    return { level: 'medium', score: points === 2 ? 2 : 3, label: 'Medium' };
   }
   return { level: 'strong', score: 4, label: 'Strong' };
 }
@@ -55,20 +82,36 @@ function formatAuthError(error: AuthError | unknown): string {
   if (!error || typeof error !== 'object') {
     return 'Something went wrong. Please try again.';
   }
-  const err = error as Partial<AuthError> & { message?: string };
+  const err = error as Partial<AuthError> & { message?: string; code?: string };
   const raw = (err.message || '').toLowerCase();
+  const code = (err.code || '').toLowerCase();
 
   if (raw.includes('invalid login credentials')) {
     return 'Incorrect email address or password. Please try again.';
   }
   if (raw.includes('email not confirmed')) {
-    return 'Please confirm your email address using the link we sent to your inbox before signing in.';
+    return 'Please verify your email address with the 6-digit code we sent before signing in.';
+  }
+  if (
+    code === 'otp_expired' ||
+    raw.includes('token has expired') ||
+    raw.includes('expired')
+  ) {
+    return 'This verification code has expired. Please request a new code below.';
+  }
+  if (raw.includes('token is invalid') || raw.includes('invalid otp') || raw.includes('invalid token')) {
+    return 'Incorrect verification code. Please check the 6 digits and try again.';
   }
   if (raw.includes('user already registered') || raw.includes('already exists')) {
     return 'An account with this email already exists. Try signing in instead.';
   }
-  if (raw.includes('rate limit') || raw.includes('too many requests')) {
-    return 'Too many attempts. Please wait a moment and try again.';
+  if (
+    code === 'over_email_send_rate_limit' ||
+    raw.includes('rate limit') ||
+    raw.includes('too many requests') ||
+    raw.includes('security purposes')
+  ) {
+    return 'Too many requests. Please wait a moment before trying again.';
   }
   if (raw.includes('password should be')) {
     return err.message || 'Password does not meet security requirements.';
@@ -80,7 +123,6 @@ export function enforceRememberMePolicy(): void {
   try {
     const remember = localStorage.getItem(REMEMBER_KEY);
     const activeInTab = sessionStorage.getItem(SESSION_MARKER);
-    // If the user explicitly unchecked "Remember me" and reopened a new browser session, sign out cleanly.
     if (remember === 'false' && !activeInTab) {
       localStorage.removeItem(REMEMBER_KEY);
       void supabase.auth.signOut();
@@ -88,7 +130,7 @@ export function enforceRememberMePolicy(): void {
       sessionStorage.setItem(SESSION_MARKER, '1');
     }
   } catch {
-    // Ignore storage access errors in restricted browsing modes
+    // Ignore storage access errors
   }
 }
 
@@ -116,7 +158,26 @@ export async function signInWithEmail(
     });
 
     if (error) {
-      return { ok: false, message: formatAuthError(error) };
+      const needsEmailConfirmation = error.message.toLowerCase().includes('email not confirmed');
+      if (needsEmailConfirmation) {
+        savePendingVerificationEmail(trimmedEmail);
+      }
+      return {
+        ok: false,
+        email: trimmedEmail,
+        needsEmailConfirmation,
+        message: formatAuthError(error),
+      };
+    }
+
+    if (!isUserEmailVerified(data.user)) {
+      savePendingVerificationEmail(trimmedEmail);
+      return {
+        ok: false,
+        email: trimmedEmail,
+        needsEmailConfirmation: true,
+        message: 'Please verify your email address before accessing your account.',
+      };
     }
 
     try {
@@ -131,10 +192,11 @@ export async function signInWithEmail(
       // Ignore storage access errors
     }
 
+    clearPendingVerificationEmail();
     return {
       ok: true,
       data: { user: data.user, session: data.session },
-      message: 'Welcome back! Redirecting…',
+      message: 'Welcome back! Redirecting to the boutique…',
     };
   } catch (err) {
     return { ok: false, message: formatAuthError(err) };
@@ -181,7 +243,7 @@ export async function signUpWithDetails(
       email,
       password: payload.password,
       options: {
-        emailRedirectTo: `${window.location.origin}/login`,
+        emailRedirectTo: `${window.location.origin}/verify-email`,
         data: {
           full_name: fullName,
           mobile_number: mobileNumber,
@@ -193,7 +255,6 @@ export async function signUpWithDetails(
       return { ok: false, message: formatAuthError(error) };
     }
 
-    // Supabase returns an empty identities array when email already exists and confirmation is enabled
     if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
       return {
         ok: false,
@@ -201,14 +262,88 @@ export async function signUpWithDetails(
       };
     }
 
-    const needsConfirmation = !data.session;
+    // Store email safely in sessionStorage so /verify-email works across page refreshes
+    savePendingVerificationEmail(email);
+
+    const needsConfirmation = !data.session || !isUserEmailVerified(data.user);
     return {
       ok: true,
+      email,
       data: { user: data.user, session: data.session },
       needsEmailConfirmation: needsConfirmation,
       message: needsConfirmation
-        ? 'Account created! Please check your email inbox to verify your address before signing in.'
+        ? 'Account created! Redirecting to verify your email…'
         : 'Account created! Welcome to Srinivaga Textiles.',
+    };
+  } catch (err) {
+    return { ok: false, message: formatAuthError(err) };
+  }
+}
+
+export async function verifyEmailOtp(
+  email: string,
+  token: string
+): Promise<AuthResult<{ user: User | null; session: Session | null }>> {
+  if (!isSupabaseConfigured) {
+    return { ok: false, message: 'Supabase is not configured. Check your .env file.' };
+  }
+
+  const trimmedEmail = email.trim();
+  const cleanToken = token.replace(/\D/g, '');
+
+  if (!isValidEmail(trimmedEmail)) {
+    return { ok: false, message: 'Please provide the email address you signed up with.' };
+  }
+  if (cleanToken.length !== 6) {
+    return { ok: false, message: 'Please enter all 6 digits of your verification code.' };
+  }
+
+  try {
+    const { data, error } = await supabase.auth.verifyOtp({
+      email: trimmedEmail,
+      token: cleanToken,
+      type: 'signup',
+    });
+
+    if (error) {
+      return { ok: false, message: formatAuthError(error) };
+    }
+
+    clearPendingVerificationEmail();
+    return {
+      ok: true,
+      data: { user: data.user, session: data.session },
+      message: 'Email verified! Entering the Srinivaga Textiles boutique…',
+    };
+  } catch (err) {
+    return { ok: false, message: formatAuthError(err) };
+  }
+}
+
+export async function resendSignupOtp(email: string): Promise<AuthResult> {
+  if (!isSupabaseConfigured) {
+    return { ok: false, message: 'Supabase is not configured. Check your .env file.' };
+  }
+
+  const trimmedEmail = email.trim();
+  if (!isValidEmail(trimmedEmail)) {
+    return { ok: false, message: 'Please enter a valid email address to resend the code.' };
+  }
+
+  try {
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: trimmedEmail,
+    });
+
+    if (error) {
+      return { ok: false, message: formatAuthError(error) };
+    }
+
+    savePendingVerificationEmail(trimmedEmail);
+    return {
+      ok: true,
+      message: 'A fresh 6-digit verification code has been sent to your email.',
     };
   } catch (err) {
     return { ok: false, message: formatAuthError(err) };
@@ -272,6 +407,7 @@ export async function signOutUser(): Promise<AuthResult> {
     if (error) {
       return { ok: false, message: formatAuthError(error) };
     }
+    clearPendingVerificationEmail();
     try {
       localStorage.removeItem(REMEMBER_KEY);
       sessionStorage.removeItem(SESSION_MARKER);

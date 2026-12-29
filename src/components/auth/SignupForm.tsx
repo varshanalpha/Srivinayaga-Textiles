@@ -4,7 +4,7 @@ import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail, Phone, User } from 'lucid
 import { evaluatePasswordStrength, signUpWithDetails } from '../../lib/auth';
 
 interface SignupFormProps {
-  onSuccess: (needsEmailConfirmation: boolean) => void;
+  onSuccess: (email: string, needsEmailConfirmation: boolean) => void;
   onSwitchToLogin: () => void;
 }
 
@@ -61,13 +61,12 @@ export function SignupForm({ onSuccess, onSwitchToLogin }: SignupFormProps) {
       return;
     }
 
-    setSuccessMsg(result.message || 'Account created successfully.');
+    setSuccessMsg(result.message || 'Account created! Redirecting to verify your email…');
+    const signupEmail = result.email || email.trim();
     setPassword('');
     setConfirmPassword('');
 
-    if (!result.needsEmailConfirmation) {
-      window.setTimeout(() => onSuccess(false), 750);
-    }
+    window.setTimeout(() => onSuccess(signupEmail, Boolean(result.needsEmailConfirmation)), 450);
   };
 
   const inputBase =

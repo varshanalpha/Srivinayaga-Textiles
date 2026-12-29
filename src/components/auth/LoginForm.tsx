@@ -7,12 +7,14 @@ interface LoginFormProps {
   onSuccess: () => void;
   onSwitchToSignup: () => void;
   onForgotPassword: () => void;
+  onNeedsVerification: (email: string) => void;
 }
 
 export function LoginForm({
   onSuccess,
   onSwitchToSignup,
   onForgotPassword,
+  onNeedsVerification,
 }: LoginFormProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -20,6 +22,7 @@ export function LoginForm({
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const handleSubmit = async (event: FormEvent) => {
@@ -28,6 +31,7 @@ export function LoginForm({
 
     setSubmitting(true);
     setErrorMsg(null);
+    setUnverifiedEmail(null);
     setSuccessMsg(null);
 
     const result = await signInWithEmail(email, password, rememberMe);
@@ -35,6 +39,9 @@ export function LoginForm({
 
     if (!result.ok) {
       setErrorMsg(result.message || 'Unable to sign in. Please try again.');
+      if (result.needsEmailConfirmation) {
+        setUnverifiedEmail(result.email || email.trim());
+      }
       return;
     }
 
@@ -148,7 +155,7 @@ export function LoginForm({
       {/* Status Messages */}
       <AnimatePresence mode="wait">
         {errorMsg && (
-          <motion.p
+          <motion.div
             key="login-error"
             role="alert"
             initial={{ opacity: 0, y: -4 }}
@@ -156,8 +163,18 @@ export function LoginForm({
             exit={{ opacity: 0, y: -4 }}
             className="rounded-lg border border-[#a42836]/30 bg-[#f6dfe0] px-3.5 py-2.5 text-[13px] leading-snug text-[#6c0f1a]"
           >
-            {errorMsg}
-          </motion.p>
+            <p>{errorMsg}</p>
+            {unverifiedEmail && (
+              <button
+                type="button"
+                onClick={() => onNeedsVerification(unverifiedEmail)}
+                className="mt-1.5 inline-flex cursor-pointer items-center gap-1 font-semibold text-[#5b0711] underline underline-offset-4 hover:text-[#861321]"
+              >
+                <span>Enter 6-digit verification code</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </motion.div>
         )}
         {successMsg && (
           <motion.p
