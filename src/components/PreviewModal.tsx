@@ -2,33 +2,21 @@ import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 
-export type ModalState =
-  | { type: 'login' | 'signup' | 'explore' | 'about' | 'contact' }
-  | null;
+export type ModalState = { type: 'explore' | 'about' | 'contact' } | null;
 
 interface PreviewModalProps {
   modal: ModalState;
   onClose: () => void;
 }
 
-const MODAL_CONTENT: Record<
+const INFO_CONTENT: Record<
   NonNullable<ModalState>['type'],
   { title: string; subtitle: string; body: string }
 > = {
-  login: {
-    title: 'Member Login',
-    subtitle: 'Srinivaga Textiles Patron Access',
-    body: 'Account authentication via Supabase will be connected in the next phase. You are previewing the flagship landing experience.',
-  },
-  signup: {
-    title: 'Create Account',
-    subtitle: 'Join the Srinivaga Heritage Circle',
-    body: 'Early access registration and order tracking via Supabase will be integrated in the upcoming release.',
-  },
   explore: {
     title: 'The Heritage Collection',
     subtitle: 'Curated Handloom Silk Sarees',
-    body: 'Our full digital catalogue featuring Kanjivaram, Banarasi, and temple zari sarees will connect to the inventory backend next.',
+    body: 'Supabase is connected and ready for the product catalogue. Once your products table and images are set up, this collection will load live from your database.',
   },
   about: {
     title: 'Our Heritage',
@@ -38,7 +26,7 @@ const MODAL_CONTENT: Record<
   contact: {
     title: 'Connect With Us',
     subtitle: 'Private Styling & Boutique Inquiries',
-    body: 'Boutique appointment booking and customer care messaging will be enabled alongside our Supabase integration.',
+    body: 'Boutique appointment booking and customer inquiries can now be backed directly by your connected Supabase project.',
   },
 };
 
@@ -90,16 +78,16 @@ export function PreviewModal({ modal, onClose }: PreviewModalProps) {
               draggable={false}
             />
             <p className="text-xs font-medium uppercase tracking-[0.22em] text-[#f0ca72]">
-              {MODAL_CONTENT[modal.type].subtitle}
+              {INFO_CONTENT[modal.type].subtitle}
             </p>
             <h2
               id="svt-modal-title"
               className="mt-2 font-serif text-3xl font-normal italic text-[#faf5eb]"
             >
-              {MODAL_CONTENT[modal.type].title}
+              {INFO_CONTENT[modal.type].title}
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-[#e6dac8]">
-              {MODAL_CONTENT[modal.type].body}
+              {INFO_CONTENT[modal.type].body}
             </p>
             <button
               type="button"
