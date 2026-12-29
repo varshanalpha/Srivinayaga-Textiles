@@ -146,7 +146,7 @@ export function HeroSection({
               onClick={onExploreClick}
               whileHover={{ y: -2 }}
               whileTap={{ scale: 0.985 }}
-              className="cta-glow group inline-flex cursor-pointer items-center justify-center gap-[0.65vw] rounded-[11px] border-[1.5px] border-[var(--color-gold-border)] bg-[#1f0a02]/25 px-6 py-3.5 text-[15px] font-medium leading-none tracking-[0.01em] text-[var(--color-ivory)] backdrop-blur-[1px] sm:px-7 sm:py-4 sm:text-[16px] lg:rounded-[0.75vw] lg:px-[1.85vw] lg:py-[2.15vh] lg:text-[clamp(15px,1.42vw,28px)] lg:gap-[0.55vw]"
+              className="cta-glow group inline-flex cursor-pointer items-center justify-center gap-2 rounded-[10px] border-[1.25px] border-[var(--color-gold-border)] bg-[#1f0a02]/25 px-5 py-3 text-[14px] font-medium leading-none tracking-[0.015em] text-[var(--color-ivory)] backdrop-blur-[1px] sm:px-6 sm:py-3.5 sm:text-[15px] lg:rounded-[11px] lg:px-[1.5vw] lg:py-[1.6vh] lg:text-[clamp(14px,1.15vw,21px)] lg:gap-[0.45vw]"
             >
               <span>Explore Collection</span>
               <ArrowRight

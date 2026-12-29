@@ -43,9 +43,9 @@ const FRAGMENT_SHADER_SRC = `
 
     // Soft multi-octave breeze waves flowing gracefully down-left to right
     float t = u_time;
-    float p1 = v_uv.x * 7.2 + v_uv.y * 5.8 - t * 1.15;
-    float p2 = v_uv.x * 11.5 - v_uv.y * 6.4 - t * 0.82;
-    float p3 = v_uv.x * 4.4 + v_uv.y * 9.2 - t * 1.48;
+    float p1 = v_uv.x * 7.2 + v_uv.y * 5.8 - t * 1.65;
+    float p2 = v_uv.x * 11.5 - v_uv.y * 6.4 - t * 1.18;
+    float p3 = v_uv.x * 4.4 + v_uv.y * 9.2 - t * 2.10;
 
     float waveX = sin(p1) * 0.56 + sin(p2 + 1.3) * 0.28 + cos(p3 + 0.6) * 0.16;
     float waveY = cos(p1 * 0.92 + 0.4) * 0.48 + sin(p2 * 1.08 + 2.1) * 0.32 + sin(p3 * 0.78) * 0.20;
@@ -61,7 +61,7 @@ const FRAGMENT_SHADER_SRC = `
     );
 
     // Subtle secondary fold breathing (horizontal sweep along lower skirt & outer pallu)
-    float breath = sin(t * 0.55 + v_uv.y * 2.8 - v_uv.x * 1.9) * 0.0014 * mask * edgeAmp;
+    float breath = sin(t * 0.85 + v_uv.y * 2.8 - v_uv.x * 1.9) * 0.0014 * mask * edgeAmp;
     offset.x += breath;
 
     vec2 sampleUv = clamp(v_uv + offset, vec2(0.001), vec2(0.999));
