@@ -1,0 +1,195 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --color-obsidian: #1b0a02;
+  --color-espresso: #260f03;
+  --color-ivory: #faf5eb;
+  --color-ivory-muted: #efe7da;
+  --color-gold-active: #f7c324;
+  --color-gold-champagne: #f8d47c;
+  --color-gold-champagne-hover: #fbe09c;
+  --color-gold-border: #ead098;
+  --color-gold-ornament: #efcb74;
+  --color-btn-ink: #170801;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    background-color: var(--color-obsidian);
+    font-family: var(--font-sans);
+    color: var(--color-ivory);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Subtle warm ambient shimmer for button/CTA borders without altering scene lighting */
+.cta-glow {
+  transition:
+    background-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cta-glow:hover {
+  background-color: rgba(248, 212, 124, 0.1);
+  border-color: #f8d98c;
+  box-shadow: 0 0 28px rgba(248, 212, 124, 0.18);
+}
+
+.signup-glow {
+  transition:
+    background-color 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.signup-glow:hover {
+  background-color: var(--color-gold-champagne-hover);
+  box-shadow: 0 6px 26px rgba(248, 212, 124, 0.28);
+}
+
+.nav-underline {
+  position: relative;
+}
+
+.nav-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.45em;
+  height: 2.5px;
+  background: linear-gradient(90deg, #f5be19, #f9d456);
+  border-radius: 999px;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-underline:hover::after,
+.nav-underline[data-active="true"]::after {
+  transform: scaleX(1);
+}
+
+/* Soft accessibility focus indicator matching theme */
+:focus-visible {
+  outline: 2px solid #f8d47c;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta-glow,
+  .signup-glow,
+  .nav-underline::after {
+    transition: none;
+  }
+  .diya-swing-1,
+  .diya-swing-2,
+  .diya-swing-3,
+  .diya-glow-1,
+  .diya-glow-2,
+  .diya-glow-3,
+  .flame-flicker-1,
+  .flame-flicker-2,
+  .flame-flicker-3,
+  .flame-flicker-4,
+  .flame-flicker-5,
+  .flame-flicker-6 {
+    animation: none !important;
+  }
+}
+
+/* ================================================================
+   TEMPLE HANGING BRASS DIYAS — Independent Pendulum Motion
+   GPU-composited rotate() strictly around top suspension pivot (50% 0%)
+   ================================================================ */
+@keyframes diyaSwing1 {
+  0%, 100% { transform: rotate(-2.6deg); }
+  50% { transform: rotate(2.6deg); }
+}
+@keyframes diyaSwing2 {
+  0%, 100% { transform: rotate(2.1deg); }
+  50% { transform: rotate(-2.1deg); }
+}
+@keyframes diyaSwing3 {
+  0%, 100% { transform: rotate(-2.5deg); }
+  50% { transform: rotate(2.5deg); }
+}
+
+.diya-swing-1 {
+  animation: diyaSwing1 4.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) -0.6s infinite;
+}
+.diya-swing-2 {
+  animation: diyaSwing2 5.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) -2.4s infinite;
+}
+.diya-swing-3 {
+  animation: diyaSwing3 4.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) -3.7s infinite;
+}
+
+@keyframes diyaSwingMobile1 {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(1.5deg); }
+}
+@keyframes diyaSwingMobile2 {
+  0%, 100% { transform: rotate(1.2deg); }
+  50% { transform: rotate(-1.2deg); }
+}
+@keyframes diyaSwingMobile3 {
+  0%, 100% { transform: rotate(-1.4deg); }
+  50% { transform: rotate(1.4deg); }
+}
+
+@media (max-width: 767px) {
+  .diya-swing-1 { animation-name: diyaSwingMobile1; }
+  .diya-swing-2 { animation-name: diyaSwingMobile2; }
+  .diya-swing-3 { animation-name: diyaSwingMobile3; }
+}
+
+/* ================================================================
+   FLAME FLICKER & SUBTLE WARM AMBIENT GLOW — Desynchronized cycles
+   ================================================================ */
+@keyframes flameFlickerA {
+  0%, 100% { transform: scale(1, 1); opacity: 0.62; }
+  17% { transform: scale(0.95, 1.07); opacity: 0.80; }
+  33% { transform: scale(1.04, 0.93); opacity: 0.54; }
+  52% { transform: scale(0.97, 1.09); opacity: 0.84; }
+  71% { transform: scale(1.03, 0.96); opacity: 0.60; }
+  86% { transform: scale(0.96, 1.05); opacity: 0.76; }
+}
+@keyframes flameFlickerB {
+  0%, 100% { transform: scale(1.02, 0.96); opacity: 0.58; }
+  21% { transform: scale(0.96, 1.08); opacity: 0.82; }
+  43% { transform: scale(1.04, 0.94); opacity: 0.55; }
+  64% { transform: scale(0.98, 1.06); opacity: 0.78; }
+  81% { transform: scale(1.03, 1.02); opacity: 0.66; }
+}
+
+.flame-flicker-1 { animation: flameFlickerA 1.18s ease-in-out -0.1s infinite; }
+.flame-flicker-2 { animation: flameFlickerB 1.43s ease-in-out -0.7s infinite; }
+.flame-flicker-3 { animation: flameFlickerB 1.29s ease-in-out -0.3s infinite; }
+.flame-flicker-4 { animation: flameFlickerA 1.56s ease-in-out -1.1s infinite; }
+.flame-flicker-5 { animation: flameFlickerA 1.37s ease-in-out -0.5s infinite; }
+.flame-flicker-6 { animation: flameFlickerB 1.62s ease-in-out -0.9s infinite; }
+
+@keyframes diyaGlowPulse {
+  0%, 100% { opacity: 0.78; transform: translate(-50%, -50%) scale(0.98); }
+  28% { opacity: 0.96; transform: translate(-50%, -50%) scale(1.03); }
+  54% { opacity: 0.72; transform: translate(-50%, -50%) scale(0.97); }
+  79% { opacity: 1.00; transform: translate(-50%, -50%) scale(1.04); }
+}
+
+.diya-glow-1 { animation: diyaGlowPulse 2.15s ease-in-out -0.2s infinite; }
+.diya-glow-2 { animation: diyaGlowPulse 2.55s ease-in-out -1.1s infinite; }
+.diya-glow-3 { animation: diyaGlowPulse 2.85s ease-in-out -0.6s infinite; }
