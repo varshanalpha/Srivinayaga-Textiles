@@ -272,7 +272,7 @@ export async function signUpWithDetails(
       data: { user: data.user, session: data.session },
       needsEmailConfirmation: needsConfirmation,
       message: needsConfirmation
-        ? 'Account created! Redirecting to verify your email…'
+        ? 'Verification code sent! Redirecting to verify your email…'
         : 'Account created! Welcome to Srinivaga Textiles.',
     };
   } catch (err) {
@@ -313,7 +313,7 @@ export async function verifyEmailOtp(
     return {
       ok: true,
       data: { user: data.user, session: data.session },
-      message: 'Email verified! Entering the Srinivaga Textiles boutique…',
+      message: 'Account created & verified! Welcome to Srinivaga Textiles…',
     };
   } catch (err) {
     return { ok: false, message: formatAuthError(err) };
