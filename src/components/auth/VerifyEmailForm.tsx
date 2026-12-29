@@ -48,13 +48,10 @@ export function VerifyEmailForm({
     }
   }, [initialEmail, email]);
 
-  // Autofocus first OTP box when email is already present
+  // Autofocus first OTP box immediately when email is already present
   useEffect(() => {
     if (initialEmail) {
-      const id = window.setTimeout(() => {
-        inputRefs.current[0]?.focus();
-      }, 280);
-      return () => window.clearTimeout(id);
+      inputRefs.current[0]?.focus();
     }
   }, [initialEmail]);
 

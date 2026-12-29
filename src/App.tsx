@@ -175,7 +175,7 @@ export function App() {
         </div>
 
         {/* Dedicated /login, /signup, /verify-email, /forgot-password, /reset-password views */}
-        <AnimatePresence mode="wait">
+        <AnimatePresence>
           {route === '/login' && (
             <AuthShell
               key="auth-login"

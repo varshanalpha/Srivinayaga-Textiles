@@ -61,12 +61,10 @@ export function SignupForm({ onSuccess, onSwitchToLogin }: SignupFormProps) {
       return;
     }
 
-    setSuccessMsg(result.message || 'Verification code sent! Redirecting to verify your email…');
     const signupEmail = result.email || email.trim();
     setPassword('');
     setConfirmPassword('');
-
-    window.setTimeout(() => onSuccess(signupEmail, Boolean(result.needsEmailConfirmation)), 400);
+    onSuccess(signupEmail, Boolean(result.needsEmailConfirmation));
   };
 
   const inputBase =
@@ -282,11 +280,11 @@ export function SignupForm({ onSuccess, onSwitchToLogin }: SignupFormProps) {
         {submitting ? (
           <>
             <Loader2 className="h-4.5 w-4.5 animate-spin text-[#f2cb72]" />
-            <span>Sending Code…</span>
+            <span>Creating Account…</span>
           </>
         ) : (
           <>
-            <span>Verify Account</span>
+            <span>Create Account</span>
             <ArrowRight
               aria-hidden="true"
               className="h-[18px] w-[18px] text-[#f2cb72] transition-transform duration-250 group-hover:translate-x-1"
