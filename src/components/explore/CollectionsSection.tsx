@@ -82,14 +82,14 @@ export function CollectionsSection({ onSelectCollection }: CollectionsSectionPro
   return (
     <section
       aria-labelledby="our-collections-heading"
-      className="relative z-10 mx-auto w-full max-w-[1400px] px-5 pt-1 pb-8 sm:px-8 lg:px-10 xl:px-12 xl:pb-9"
+      className="relative z-10 mx-auto w-full max-w-[1400px] px-5 pt-0 pb-6 sm:px-8 lg:-mt-4 lg:px-10 xl:-mt-6 xl:px-12 xl:pb-6"
     >
       {/* Centered Heading with Gold Lotus & Flanking Lines */}
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-        className="mb-5 text-center sm:mb-6 xl:mb-7"
+        className="mb-4 text-center sm:mb-5 xl:mb-5"
       >
         <div className="mb-1 flex justify-center">
           <svg

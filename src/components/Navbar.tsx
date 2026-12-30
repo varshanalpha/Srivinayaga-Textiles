@@ -114,7 +114,7 @@ export function Navbar({
       <div
         className={`relative flex w-full justify-between ${
           isLight
-            ? 'mx-auto max-w-[1440px] items-center px-5 pt-3 pb-1 sm:px-8 sm:pt-3.5 sm:pb-1 lg:items-start lg:px-10 lg:pt-3 lg:pb-1 xl:px-12'
+            ? 'mx-auto max-w-[1440px] items-center px-5 pt-3 pb-0 sm:px-8 sm:pt-3.5 sm:pb-0 lg:items-start lg:px-10 lg:pt-3 lg:pb-0 xl:px-12'
             : 'items-start px-5 pt-4 sm:px-8 sm:pt-5 lg:px-0 lg:pt-0'
         }`}
       >

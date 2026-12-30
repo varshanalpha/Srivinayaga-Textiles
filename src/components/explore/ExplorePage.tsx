@@ -67,8 +67,8 @@ export function ExplorePage({
         />
       </div>
 
-      {/* Main Content — flows naturally with viewport and never clips */}
-      <main className="relative z-10 flex w-full flex-1 flex-col justify-between">
+      {/* Main Content — grouped tightly beneath navbar without excess bottom spacing */}
+      <main className="relative z-10 flex w-full flex-1 flex-col justify-start">
         <CollectionsSection onSelectCollection={onSelectCollection} />
         <HeritageSection onKnowMore={onKnowMore} />
       </main>
