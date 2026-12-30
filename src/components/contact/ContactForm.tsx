@@ -25,13 +25,17 @@ const INITIAL_FORM: ContactEnquiryPayload = {
   email: '',
   enquiryType: '',
   message: '',
+  website: '',
 };
 
 export function ContactForm() {
   const [form, setForm] = useState<ContactEnquiryPayload>(INITIAL_FORM);
   const [errors, setErrors] = useState<ContactFieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
-  const [status, setStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [status, setStatus] = useState<{
+    type: 'success' | 'warning' | 'error';
+    message: string;
+  } | null>(null);
 
   const updateField = <K extends keyof ContactEnquiryPayload>(
     key: K,
@@ -66,13 +70,18 @@ export function ContactForm() {
     const result = await submitContactEnquiry(form);
     setSubmitting(false);
 
-    if (!result.ok) {
+    if (!result.saved) {
       setStatus({ type: 'error', message: result.message });
       return;
     }
 
-    setStatus({ type: 'success', message: result.message });
+    // Enquiry was safely saved in Supabase: clear form & errors immediately
     setForm(INITIAL_FORM);
+    setErrors({});
+    setStatus({
+      type: result.emailSent ? 'success' : 'warning',
+      message: result.message,
+    });
   };
 
   const inputClass = (hasError: boolean) =>
@@ -94,6 +103,20 @@ export function ContactForm() {
       </h2>
 
       <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-3">
+        {/* Invisible spam-trap honeypot field (never shown to human users) */}
+        <div className="sr-only" aria-hidden="true">
+          <label htmlFor="contact-website">Website</label>
+          <input
+            id="contact-website"
+            name="website"
+            type="text"
+            tabIndex={-1}
+            autoComplete="off"
+            value={form.website ?? ''}
+            onChange={(e) => updateField('website', e.target.value)}
+          />
+        </div>
+
         {/* Name & Phone side by side on tablet/desktop */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
@@ -109,6 +132,7 @@ export function ContactForm() {
               <input
                 id="contact-name"
                 type="text"
+                maxLength={120}
                 autoComplete="name"
                 value={form.name}
                 onChange={(e) => updateField('name', e.target.value)}
@@ -135,6 +159,7 @@ export function ContactForm() {
               <input
                 id="contact-phone"
                 type="tel"
+                maxLength={16}
                 inputMode="tel"
                 autoComplete="tel"
                 value={form.phone}
@@ -164,6 +189,7 @@ export function ContactForm() {
             <input
               id="contact-email"
               type="email"
+              maxLength={254}
               autoComplete="email"
               value={form.email}
               onChange={(e) => updateField('email', e.target.value)}
@@ -228,6 +254,7 @@ export function ContactForm() {
             <textarea
               id="contact-message"
               rows={3}
+              maxLength={3000}
               value={form.message}
               onChange={(e) => updateField('message', e.target.value)}
               placeholder="Your Message"
@@ -256,7 +283,9 @@ export function ContactForm() {
               className={`rounded-lg border px-3.5 py-2.5 text-[12.5px] leading-snug ${
                 status.type === 'success'
                   ? 'border-[#3d7b52]/30 bg-[#e7f2e8] text-[#1f5432]'
-                  : 'border-[#9e2230]/30 bg-[#f8e1e2] text-[#641C25]'
+                  : status.type === 'warning'
+                    ? 'border-[#c58a22]/45 bg-[#fcf0d6] text-[#6d450c]'
+                    : 'border-[#9e2230]/30 bg-[#f8e1e2] text-[#641C25]'
               }`}
             >
               {status.message}
@@ -275,7 +304,7 @@ export function ContactForm() {
           {submitting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin text-[#fae0a3]" />
-              <span>Sending Message…</span>
+              <span>Sending...</span>
             </>
           ) : (
             <>
