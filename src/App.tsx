@@ -7,6 +7,7 @@ import { type NavKey } from './components/Navbar';
 import { PreviewModal, type ModalState } from './components/PreviewModal';
 import { ExplorePage } from './components/explore/ExplorePage';
 import { AboutPage } from './components/about/AboutPage';
+import { ContactSection } from './components/contact/ContactSection';
 import { AuthShell } from './components/auth/AuthShell';
 import { LoginForm } from './components/auth/LoginForm';
 import { SignupForm } from './components/auth/SignupForm';
@@ -25,6 +26,7 @@ type AppRoute =
   | '/'
   | '/explore'
   | '/about'
+  | '/contact'
   | '/login'
   | '/signup'
   | '/verify-email'
@@ -37,6 +39,7 @@ function resolveRoute(pathname: string, hash: string): AppRoute {
   }
   if (pathname === '/explore') return '/explore';
   if (pathname === '/about') return '/about';
+  if (pathname === '/contact') return '/contact';
   if (pathname === '/login') return '/login';
   if (pathname === '/signup') return '/signup';
   if (pathname === '/verify-email') return '/verify-email';
@@ -51,6 +54,7 @@ export function App() {
   const [activeNav, setActiveNav] = useState<NavKey>(() => {
     if (window.location.pathname === '/explore') return 'explore';
     if (window.location.pathname === '/about') return 'about';
+    if (window.location.pathname === '/contact') return 'contact';
     return 'home';
   });
   const [infoModal, setInfoModal] = useState<ModalState>(null);
@@ -64,6 +68,7 @@ export function App() {
     setRoute(nextRoute);
     if (nextRoute === '/explore') setActiveNav('explore');
     if (nextRoute === '/about') setActiveNav('about');
+    if (nextRoute === '/contact') setActiveNav('contact');
     if (nextRoute === '/') setActiveNav('home');
     if (window.location.pathname !== nextRoute) {
       if (replace) {
@@ -79,7 +84,13 @@ export function App() {
       const next = resolveRoute(window.location.pathname, window.location.hash);
       setRoute(next);
       setActiveNav(
-        next === '/explore' ? 'explore' : next === '/about' ? 'about' : 'home'
+        next === '/explore'
+          ? 'explore'
+          : next === '/about'
+            ? 'about'
+            : next === '/contact'
+              ? 'contact'
+              : 'home'
       );
     };
     window.addEventListener('popstate', handlePopState);
@@ -160,7 +171,8 @@ export function App() {
       navigate('/about');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (nav === 'contact') {
-      setInfoModal({ type: 'contact' });
+      navigate('/contact');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
@@ -180,22 +192,34 @@ export function App() {
     navigate('/verify-email');
   };
 
-  const isAuthOpen = route !== '/' && route !== '/explore' && route !== '/about';
+  const isAuthOpen =
+    route !== '/' && route !== '/explore' && route !== '/about' && route !== '/contact';
   const isVerifiedUser = Boolean(user && isUserEmailVerified(user));
   const verifiedUser = isVerifiedUser ? user : null;
   const displayName = profileName || 'Patron';
   const showExploreBg = route === '/explore';
   const showAboutBg = route === '/about';
+  const showContactBg = route === '/contact';
 
   return (
     <MotionConfig reducedMotion="user">
       <main className="relative min-h-screen w-full overflow-x-hidden bg-[var(--color-obsidian)]">
-        {/* Live underlying page: About, Explore Collections, or Hero landing page */}
+        {/* Live underlying page: Contact, About, Explore Collections, or Hero landing page */}
         <div
           aria-hidden={isAuthOpen}
           className={`transition-[filter] duration-300 ${isAuthOpen ? 'pointer-events-none select-none' : ''}`}
         >
-          {showAboutBg ? (
+          {showContactBg ? (
+            <ContactSection
+              user={verifiedUser}
+              profileName={displayName}
+              authReady={authReady}
+              signingOut={signingOut}
+              onSelectNav={handleSelectNav}
+              onOpenAuth={(mode) => navigate(mode === 'login' ? '/login' : '/signup')}
+              onSignOut={handleSignOut}
+            />
+          ) : showAboutBg ? (
             <AboutPage
               user={verifiedUser}
               profileName={displayName}

@@ -74,7 +74,10 @@ export function AnimatedStat({
         strokeWidth={1.6}
         aria-hidden="true"
       />
-      <p className="mt-2 font-serif text-[clamp(26px,2.3vw,36px)] font-bold leading-none tracking-[-0.015em] text-[#54151C] tabular-nums">
+      <p
+        style={{ fontVariantNumeric: 'lining-nums tabular-nums' }}
+        className="mt-2 font-['Times_New_Roman',Times,serif] text-[clamp(28px,2.45vw,38px)] font-bold leading-none tracking-[-0.01em] text-[#54151C]"
+      >
         {displayValue}
       </p>
       <p className="mt-1.5 font-sans text-[13.5px] font-medium text-[#33221C] sm:text-[14.5px]">
