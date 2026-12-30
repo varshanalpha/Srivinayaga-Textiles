@@ -7,17 +7,23 @@ interface FabricLayerCanvasProps {
   width: number;
   height: number;
   className?: string;
-  /** Phase offset so adjacent cards never move synchronously */
+  /** Phase offset so adjacent garments never move synchronously */
   phaseOffset?: number;
-  /** Wave speed multiplier */
+  /** Breeze propagation speed multiplier */
   speed?: number;
-  /** Subtle UV displacement strength (keep small to preserve crisp zari patterns) */
+  /** Direction of traveling silk wave in radians (0 = left-to-right) */
+  waveAngle?: number;
+  /** UV displacement strength (tuned for clearly visible, distortion-free silk breeze) */
   amplitude?: number;
-  /** Subtle silk sheen highlight strength */
+  /** Analytical fold highlight & subtle self-shadowing intensity */
+  foldLightStrength?: number;
+  /** Subtle warm specular silk sheen gliding along crests */
   sheenStrength?: number;
-  /** Tint for warm light gliding across fabric crests */
-  shimmerColor?: [number, number, number];
+  /** Warm tint matching each garment's lighting (pass a stable constant array) */
+  shimmerColor?: readonly [number, number, number];
 }
+
+const DEFAULT_SHIMMER: readonly [number, number, number] = [1.0, 0.88, 0.62];
 
 const VERTEX_SHADER_SRC = `
   attribute vec2 a_position;
@@ -29,50 +35,89 @@ const VERTEX_SHADER_SRC = `
   }
 `;
 
+// Realistic GPU Silk Breeze Shader:
+// - Localized strictly by garment mask (faces, hair, neck, hands, jewellery, and arch frame = 0.0000).
+// - Layered directional traveling sine waves + organic gust modulation for natural wind flow.
+// - Analytical surface curvature slope creates authentic 3D sunlit crests and soft fold shadows.
 const FRAGMENT_SHADER_SRC = `
   precision mediump float;
 
   uniform sampler2D u_image;
   uniform sampler2D u_mask;
   uniform float u_time;
+  uniform float u_angle;
   uniform float u_amplitude;
+  uniform float u_foldLight;
   uniform float u_sheen;
   uniform vec3 u_shimmerColor;
 
   varying vec2 v_uv;
 
+  float waveHeight(vec2 uv, float t) {
+    float c = cos(u_angle);
+    float s = sin(u_angle);
+    vec2 r = vec2(uv.x * c - uv.y * s, uv.x * s + uv.y * c);
+
+    // Primary graceful silk swell (natural 5–7s breeze feel)
+    float w1 = sin(r.x * 8.4 + r.y * 2.4 - t * 1.45);
+    // Secondary organic diagonal cross-wave
+    float w2 = sin(r.x * 13.8 - r.y * 5.2 - t * 1.08 + 1.4) * 0.45;
+    // Soft flutter along loose outer folds
+    float w3 = cos(r.x * 5.6 + r.y * 9.4 - t * 1.85 + 0.7) * 0.30;
+    // Gentle breeze gust envelope
+    float gust = 0.80 + 0.20 * sin(t * 0.55 + uv.x * 1.8);
+
+    return (w1 + w2 + w3) * 0.62 * gust;
+  }
+
   void main() {
     float mask = texture2D(u_mask, v_uv).r;
 
-    if (mask < 0.004) {
+    if (mask < 0.005) {
+      // Fast path: 100% stationary face, hair, neck, hands, jewellery, and gold arch frame
       gl_FragColor = texture2D(u_image, v_uv);
       return;
     }
 
     float t = u_time;
-    float p1 = v_uv.x * 6.8 + v_uv.y * 5.2 - t * 1.45;
-    float p2 = v_uv.x * 10.6 - v_uv.y * 6.0 - t * 1.02;
-    float p3 = v_uv.x * 4.2 + v_uv.y * 8.4 - t * 1.85;
+    float hC = waveHeight(v_uv, t);
+    float eps = 0.01;
+    float hX = waveHeight(v_uv + vec2(eps, 0.0), t);
+    float hY = waveHeight(v_uv + vec2(0.0, eps), t);
 
-    float waveX = sin(p1) * 0.56 + sin(p2 + 1.1) * 0.28 + cos(p3 + 0.5) * 0.16;
-    float waveY = cos(p1 * 0.9 + 0.4) * 0.46 + sin(p2 * 1.05 + 2.0) * 0.34 + sin(p3 * 0.8) * 0.20;
+    // Analytical slope gradient for 3D silk fold light & perpendicular drape motion
+    vec2 grad = vec2(hX - hC, hY - hC) / eps;
 
-    float bottomGuard = smoothstep(1.0, 0.92, v_uv.y);
-    vec2 offset = vec2(
-      waveX * u_amplitude * mask,
-      waveY * u_amplitude * 0.45 * mask * bottomGuard
-    );
+    // Gentle bottom anchor so garments stay grounded while outer pallu/dupatta edges flow freely
+    float bottomGuard = smoothstep(1.0, 0.96, v_uv.y);
+
+    vec2 dir = vec2(cos(u_angle), sin(u_angle));
+    vec2 perp = vec2(-dir.y, dir.x);
+
+    vec2 offset = (
+      dir * (hC * u_amplitude) +
+      perp * (grad.x * u_amplitude * 0.08)
+    ) * mask * bottomGuard;
 
     vec2 sampleUv = clamp(v_uv + offset, vec2(0.001), vec2(0.999));
+
+    // Smooth boundary guard avoids pulling pixels from frozen skin/jewellery/arch border
     float srcMask = texture2D(u_mask, sampleUv).r;
-    vec2 finalUv = mix(v_uv, sampleUv, smoothstep(0.0, 0.18, srcMask));
+    vec2 finalUv = mix(v_uv, sampleUv, smoothstep(0.0, 0.14, srcMask));
 
     vec4 color = texture2D(u_image, finalUv);
 
-    // Whisper-subtle anisotropic silk & gold-zari shimmer riding wave crests
-    float crest = smoothstep(0.18, 0.96, waveX) * mask;
+    // 3D fold shading: sunlit rising crests brighten gently, troughs deepen softly
+    float slopeLight = dot(normalize(vec2(-0.62, -0.78)), grad) * 0.11;
+    float foldShade = clamp(slopeLight, -0.60, 0.88) * u_foldLight * mask;
+
+    // Subtle warm golden silk/zari sheen riding moving wave crests
     float lum = dot(color.rgb, vec3(0.299, 0.587, 0.114));
-    float sheen = crest * u_sheen * (0.55 + 0.85 * smoothstep(0.26, 0.72, lum));
+    float crest = smoothstep(0.05, 0.86, hC) * mask;
+    float zariBoost = 0.60 + 0.90 * smoothstep(0.26, 0.72, lum);
+    float sheen = crest * u_sheen * zariBoost;
+
+    color.rgb *= (1.0 + foldShade);
     color.rgb += u_shimmerColor * sheen * color.a;
 
     gl_FragColor = color;
@@ -85,6 +130,7 @@ function compileShader(gl: WebGLRenderingContext, type: number, source: string) 
   gl.shaderSource(shader, source);
   gl.compileShader(shader);
   if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    console.error('Fabric shader compile error:', gl.getShaderInfoLog(shader));
     gl.deleteShader(shader);
     return null;
   }
@@ -99,13 +145,19 @@ export function FabricLayerCanvas({
   height,
   className = '',
   phaseOffset = 0,
-  speed = 1,
-  amplitude = 0.0032,
-  sheenStrength = 0.036,
-  shimmerColor = [1.0, 0.88, 0.62],
+  speed = 1.15,
+  waveAngle = -0.38,
+  amplitude = 0.015,
+  foldLightStrength = 0.22,
+  sheenStrength = 0.095,
+  shimmerColor = DEFAULT_SHIMMER,
 }: FabricLayerCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [fallbackStatic, setFallbackStatic] = useState(false);
+
+  const shimmerR = shimmerColor[0];
+  const shimmerG = shimmerColor[1];
+  const shimmerB = shimmerColor[2];
 
   useEffect(() => {
     const prefersReduced =
@@ -146,6 +198,7 @@ export function FabricLayerCanvas({
     gl.attachShader(program, fs);
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      console.error('Fabric program link error:', gl.getProgramInfoLog(program));
       setFallbackStatic(true);
       return;
     }
@@ -169,7 +222,9 @@ export function FabricLayerCanvas({
     const uImage = gl.getUniformLocation(program, 'u_image');
     const uMask = gl.getUniformLocation(program, 'u_mask');
     const uTime = gl.getUniformLocation(program, 'u_time');
+    const uAngle = gl.getUniformLocation(program, 'u_angle');
     const uAmplitude = gl.getUniformLocation(program, 'u_amplitude');
+    const uFoldLight = gl.getUniformLocation(program, 'u_foldLight');
     const uSheen = gl.getUniformLocation(program, 'u_sheen');
     const uShimmer = gl.getUniformLocation(program, 'u_shimmerColor');
 
@@ -181,7 +236,8 @@ export function FabricLayerCanvas({
     let hidden = document.hidden;
     let inView = true;
 
-    const createTex = (unit: number, source: HTMLImageElement, isMask = false) => {
+    // Use universal gl.RGBA for both image & mask textures (rock-solid across all browsers/GPUs)
+    const createTex = (unit: number, source: HTMLImageElement) => {
       const tex = gl.createTexture();
       gl.activeTexture(unit === 0 ? gl.TEXTURE0 : gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -190,11 +246,7 @@ export function FabricLayerCanvas({
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      if (isMask) {
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, source);
-      } else {
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
-      }
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
       return tex;
     };
 
@@ -207,7 +259,7 @@ export function FabricLayerCanvas({
         rafId = 0;
         return;
       }
-      const elapsed = ((now - startTime) * 0.001 * speed) + phaseOffset;
+      const elapsed = (now - startTime) * 0.001 * speed + phaseOffset;
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -227,18 +279,21 @@ export function FabricLayerCanvas({
       loaded += 1;
       if (loaded < 2) return;
 
-      // Crisp native resolution capped at 920px wide for silky multi-canvas 60 FPS
-      const scale = Math.min(1, 920 / img.naturalWidth);
+      const isMobile = window.innerWidth < 768;
+      const maxDim = isMobile ? 680 : 960;
+      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
       canvas.width = Math.round(img.naturalWidth * scale);
       canvas.height = Math.round(img.naturalHeight * scale);
 
-      imageTex = createTex(0, img, false);
-      maskTex = createTex(1, maskImg, true);
+      imageTex = createTex(0, img);
+      maskTex = createTex(1, maskImg);
       gl.uniform1i(uImage, 0);
       gl.uniform1i(uMask, 1);
+      gl.uniform1f(uAngle, waveAngle);
       gl.uniform1f(uAmplitude, amplitude);
+      gl.uniform1f(uFoldLight, foldLightStrength);
       gl.uniform1f(uSheen, sheenStrength);
-      gl.uniform3fv(uShimmer, shimmerColor);
+      gl.uniform3f(uShimmer, shimmerR, shimmerG, shimmerB);
 
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -292,7 +347,7 @@ export function FabricLayerCanvas({
       gl.deleteShader(vs);
       gl.deleteShader(fs);
     };
-  }, [imageSrc, maskSrc, phaseOffset, speed, amplitude, sheenStrength, shimmerColor]);
+  }, [imageSrc, maskSrc, phaseOffset, speed, waveAngle, amplitude, foldLightStrength, sheenStrength, shimmerR, shimmerG, shimmerB]);
 
   if (fallbackStatic) {
     return (

@@ -7,6 +7,8 @@ interface HeritageSectionProps {
   onKnowMore: () => void;
 }
 
+const HERITAGE_SHIMMER: readonly [number, number, number] = [1.0, 0.88, 0.56];
+
 const FEATURES = [
   { id: 'quality', icon: Gem, title: 'Premium Quality' },
   { id: 'shipping', icon: Truck, title: 'Free Shipping Across India' },
@@ -20,33 +22,31 @@ export function HeritageSection({ onKnowMore }: HeritageSectionProps) {
       className="relative z-10 mx-auto w-full max-w-[1400px] px-5 pt-1 pb-10 sm:px-8 lg:px-10 xl:px-12 xl:pb-8"
     >
       <div className="grid w-full grid-cols-1 items-center gap-8 xl:grid-cols-[minmax(0,1.02fr)_minmax(0,1fr)_auto_minmax(0,0.88fr)] xl:gap-8">
-        {/* LEFT: Decorative Red Banarasi Saree Arch Artwork completely contained inside column */}
+        {/* LEFT: Stationary golden arch & lotus stalks — ONLY inner red Banarasi silk waves gently */}
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
           className="flex w-full min-w-0 justify-center"
         >
-          <motion.div
-            animate={{ y: [0, -3.5, 0] }}
-            transition={{ duration: 6.8, repeat: Infinity, ease: 'easeInOut' }}
-            className="flex w-full max-w-[410px] items-center justify-center xl:max-w-[430px]"
-          >
+          <div className="flex w-full max-w-[410px] items-center justify-center xl:max-w-[430px]">
             <FabricLayerCanvas
               imageSrc="/assets/explore/heritage-arch.png"
               maskSrc="/assets/explore/masks/heritage-mask.png"
               alt="Red Banarasi silk saree with gold floral zari framed inside an ornate golden arch with lotus stalks"
               width={1676}
               height={939}
-              phaseOffset={0.8}
-              speed={0.85}
-              amplitude={0.0026}
-              sheenStrength={0.042}
-              shimmerColor={[1.0, 0.88, 0.56]}
+              phaseOffset={0.9}
+              speed={1.05}
+              waveAngle={-0.62}
+              amplitude={0.010}
+              foldLightStrength={0.16}
+              sheenStrength={0.075}
+              shimmerColor={HERITAGE_SHIMMER}
               className="block h-auto max-h-[250px] w-auto max-w-full select-none object-contain drop-shadow-[0_14px_28px_rgba(74,16,16,0.12)]"
             />
-          </motion.div>
+          </div>
         </motion.div>
 
         {/* CENTER: About Our Heritage Copy */}
