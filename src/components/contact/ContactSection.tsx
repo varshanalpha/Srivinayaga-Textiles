@@ -41,7 +41,7 @@ export function ContactSection({
             angle={5}
             duration={3.6}
             delay={0}
-            className="h-[104px] opacity-85 sm:h-[148px] sm:opacity-95 lg:h-[205px] lg:opacity-100 xl:h-[235px]"
+            className="h-[86px] opacity-85 sm:h-[122px] sm:opacity-95 lg:h-[170px] lg:opacity-100 xl:h-[195px]"
           />
         </div>
 
@@ -51,7 +51,7 @@ export function ContactSection({
             angle={7}
             duration={4.35}
             delay={0.7}
-            className="h-[128px] opacity-85 sm:h-[182px] sm:opacity-95 lg:h-[252px] lg:opacity-100 xl:h-[288px]"
+            className="h-[106px] opacity-85 sm:h-[150px] sm:opacity-95 lg:h-[208px] lg:opacity-100 xl:h-[238px]"
           />
         </div>
       </div>
