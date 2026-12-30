@@ -45,9 +45,8 @@ export function LoginForm({
       return;
     }
 
-    setSuccessMsg(result.message || 'Signed in successfully.');
     setPassword('');
-    window.setTimeout(onSuccess, 550);
+    onSuccess();
   };
 
   return (

@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
+import type { User } from '@supabase/supabase-js';
 import { LotusOrnament } from './LotusOrnament';
 import { Navbar, type NavKey } from './Navbar';
 import { SwingingDiyas } from './SwingingDiyas';
@@ -10,6 +11,12 @@ interface HeroSectionProps {
   onSelectNav: (nav: NavKey) => void;
   onOpenAuth: (mode: 'login' | 'signup') => void;
   onExploreClick: () => void;
+  user: User | null;
+  profileName: string;
+  authReady: boolean;
+  signingOut: boolean;
+  onSignOut: () => void;
+  onExploreCollection: () => void;
 }
 
 const lineOneWords = ['Drape', 'the'];
@@ -20,6 +27,12 @@ export function HeroSection({
   onSelectNav,
   onOpenAuth,
   onExploreClick,
+  user,
+  profileName,
+  authReady,
+  signingOut,
+  onSignOut,
+  onExploreCollection,
 }: HeroSectionProps) {
   return (
     <section
@@ -76,6 +89,12 @@ export function HeroSection({
           activeNav={activeNav}
           onSelectNav={onSelectNav}
           onOpenAuth={onOpenAuth}
+          user={user}
+          profileName={profileName}
+          authReady={authReady}
+          signingOut={signingOut}
+          onSignOut={onSignOut}
+          onExploreCollection={onExploreCollection}
         />
 
         {/* Hero Copy Block — left-aligned matching reference proportions */}

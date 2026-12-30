@@ -183,8 +183,7 @@ export function VerifyEmailForm({
       return;
     }
 
-    setSuccessMsg(result.message || 'Account created & verified successfully!');
-    window.setTimeout(onVerified, 750);
+    onVerified();
   };
 
   const handleResend = async () => {

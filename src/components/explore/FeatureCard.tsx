@@ -1,0 +1,32 @@
+import { motion } from 'framer-motion';
+import type { LucideIcon } from 'lucide-react';
+
+interface FeatureCardProps {
+  icon: LucideIcon;
+  title: string;
+  index: number;
+}
+
+export function FeatureCard({ icon: Icon, title, index }: FeatureCardProps) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, x: 18 }}
+      whileInView={{ opacity: 1, x: 0 }}
+      viewport={{ once: true, amount: 0.3 }}
+      transition={{
+        duration: 0.55,
+        delay: 0.1 + index * 0.1,
+        ease: [0.22, 1, 0.36, 1],
+      }}
+      whileHover={{ y: -2 }}
+      className="group flex w-full min-w-0 items-center gap-3.5 rounded-full border border-[#e5c998]/75 bg-[#fff8ee]/72 px-2.5 py-2 shadow-[0_6px_22px_rgba(74,16,16,0.06),inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-md transition-all duration-300 hover:border-[#d99b24]/70 hover:bg-[#fffaf2]/90 hover:shadow-[0_10px_28px_rgba(74,16,16,0.1)]"
+    >
+      <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#ebd2af] bg-gradient-to-br from-[#fae4b8] to-[#f1d194] text-[#4A1010] shadow-[inset_0_1px_2px_rgba(255,255,255,0.75)] transition-transform duration-300 group-hover:scale-105">
+        <Icon className="h-[20px] w-[20px] stroke-[1.75] transition-transform duration-300 group-hover:rotate-[-4deg]" />
+      </div>
+      <span className="min-w-0 pr-2.5 font-sans text-[14px] font-semibold leading-snug text-[#2d0c09] sm:text-[14.5px] xl:text-[15px]">
+        {title}
+      </span>
+    </motion.div>
+  );
+}

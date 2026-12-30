@@ -5,14 +5,14 @@ import type { User } from '@supabase/supabase-js';
 import { HeroSection } from './components/HeroSection';
 import { type NavKey } from './components/Navbar';
 import { PreviewModal, type ModalState } from './components/PreviewModal';
-import { ShopPage } from './components/ShopPage';
+import { ExplorePage } from './components/explore/ExplorePage';
 import { AuthShell } from './components/auth/AuthShell';
 import { LoginForm } from './components/auth/LoginForm';
 import { SignupForm } from './components/auth/SignupForm';
 import { VerifyEmailForm } from './components/auth/VerifyEmailForm';
 import { ForgotPasswordForm, ResetPasswordForm } from './components/auth/ForgotPasswordForm';
 import {
-  enforceRememberMePolicy,
+  fetchUserProfileName,
   getPendingVerificationEmail,
   isUserEmailVerified,
   savePendingVerificationEmail,
@@ -22,22 +22,22 @@ import { supabase, isSupabaseConfigured } from './lib/supabase';
 
 type AppRoute =
   | '/'
+  | '/explore'
   | '/login'
   | '/signup'
   | '/verify-email'
   | '/forgot-password'
-  | '/reset-password'
-  | '/shop';
+  | '/reset-password';
 
 function resolveRoute(pathname: string, hash: string): AppRoute {
   if (hash.includes('type=recovery') || pathname === '/reset-password') {
     return '/reset-password';
   }
+  if (pathname === '/explore') return '/explore';
   if (pathname === '/login') return '/login';
   if (pathname === '/signup') return '/signup';
   if (pathname === '/verify-email') return '/verify-email';
   if (pathname === '/forgot-password') return '/forgot-password';
-  if (pathname === '/shop') return '/shop';
   return '/';
 }
 
@@ -45,15 +45,20 @@ export function App() {
   const [route, setRoute] = useState<AppRoute>(() =>
     resolveRoute(window.location.pathname, window.location.hash)
   );
-  const [activeNav, setActiveNav] = useState<NavKey>('home');
+  const [activeNav, setActiveNav] = useState<NavKey>(() =>
+    window.location.pathname === '/explore' ? 'explore' : 'home'
+  );
   const [infoModal, setInfoModal] = useState<ModalState>(null);
   const [user, setUser] = useState<User | null>(null);
+  const [profileName, setProfileName] = useState('');
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
   const [pendingEmail, setPendingEmail] = useState<string>(() => getPendingVerificationEmail());
   const [signingOut, setSigningOut] = useState(false);
 
   const navigate = useCallback((nextRoute: AppRoute, replace = false) => {
     setRoute(nextRoute);
+    if (nextRoute === '/explore') setActiveNav('explore');
+    if (nextRoute === '/') setActiveNav('home');
     if (window.location.pathname !== nextRoute) {
       if (replace) {
         window.history.replaceState({}, '', nextRoute);
@@ -65,54 +70,85 @@ export function App() {
 
   useEffect(() => {
     const handlePopState = () => {
-      setRoute(resolveRoute(window.location.pathname, window.location.hash));
+      const next = resolveRoute(window.location.pathname, window.location.hash);
+      setRoute(next);
+      setActiveNav(next === '/explore' ? 'explore' : 'home');
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  // Redirect legacy /shop URL cleanly back to landing page
+  useEffect(() => {
+    if (window.location.pathname === '/shop') {
+      navigate('/', true);
+    }
+  }, [navigate]);
+
+  // Single source of truth driven solely by Supabase's real auth session + public.profiles table
   useEffect(() => {
     if (!isSupabaseConfigured) return;
 
-    enforceRememberMePolicy();
+    let cancelled = false;
 
-    supabase.auth.getSession().then(({ data }) => {
-      setUser(data.session?.user ?? null);
+    const applyAuthenticatedUser = async (nextUser: User | null) => {
+      if (cancelled) return;
+      if (!nextUser) {
+        setUser(null);
+        setProfileName('');
+        setAuthReady(true);
+        return;
+      }
+
+      const name = await fetchUserProfileName(nextUser);
+      if (cancelled) return;
+      setUser(nextUser);
+      setProfileName(name);
       setAuthReady(true);
+    };
+
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (cancelled) return;
+      if (!session) {
+        await applyAuthenticatedUser(null);
+        return;
+      }
+      const { data: userData, error } = await supabase.auth.getUser();
+      if (error || !userData.user) {
+        await applyAuthenticatedUser(null);
+        return;
+      }
+      await applyAuthenticatedUser(userData.user);
     });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      setUser(session?.user ?? null);
-      setAuthReady(true);
       if (event === 'PASSWORD_RECOVERY') {
         navigate('/reset-password', true);
       }
+      if (event === 'SIGNED_OUT' || !session?.user) {
+        void applyAuthenticatedUser(null);
+        return;
+      }
+      void applyAuthenticatedUser(session.user);
     });
 
     return () => {
+      cancelled = true;
       subscription.unsubscribe();
     };
   }, [navigate]);
 
-  // Protect /shop: unauthenticated -> /login; unverified email -> /verify-email
-  useEffect(() => {
-    if (!authReady || route !== '/shop') return;
-    if (!user) {
-      navigate('/login', true);
-    } else if (!isUserEmailVerified(user)) {
-      if (user.email) {
-        savePendingVerificationEmail(user.email);
-        setPendingEmail(user.email);
-      }
-      navigate('/verify-email', true);
-    }
-  }, [authReady, route, user, navigate]);
-
   const handleSelectNav = (nav: NavKey) => {
     setActiveNav(nav);
-    if (nav === 'about' || nav === 'contact') {
+    if (nav === 'home') {
+      navigate('/');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (nav === 'explore') {
+      navigate('/explore');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (nav === 'about' || nav === 'contact') {
       setInfoModal({ type: nav });
     }
   };
@@ -120,8 +156,10 @@ export function App() {
   const handleSignOut = async () => {
     setSigningOut(true);
     await signOutUser();
-    setSigningOut(false);
+    setUser(null);
+    setProfileName('');
     setPendingEmail('');
+    setSigningOut(false);
     navigate('/');
   };
 
@@ -131,50 +169,55 @@ export function App() {
     navigate('/verify-email');
   };
 
-  // Dedicated authenticated shopping view (only rendered for verified signed-in users)
-  if (route === '/shop') {
-    if (!authReady || !user || !isUserEmailVerified(user)) {
-      return (
-        <div className="flex min-h-screen w-full items-center justify-center bg-[var(--color-obsidian)] text-[#f8d47c]">
-          <Loader2 className="h-7 w-7 animate-spin" />
-        </div>
-      );
-    }
-    return (
-      <MotionConfig reducedMotion="user">
-        <ShopPage
-          user={user}
-          signingOut={signingOut}
-          onBackHome={() => navigate('/')}
-          onSignOut={handleSignOut}
-        />
-      </MotionConfig>
-    );
-  }
-
-  const isAuthOpen = route !== '/';
+  const isAuthOpen = route !== '/' && route !== '/explore';
   const isVerifiedUser = Boolean(user && isUserEmailVerified(user));
-  const displayName =
-    (typeof user?.user_metadata?.full_name === 'string' && user.user_metadata.full_name.trim()) ||
-    'Valued Patron';
+  const verifiedUser = isVerifiedUser ? user : null;
+  const displayName = profileName || 'Patron';
+  const showExploreBg = route === '/explore';
 
   return (
     <MotionConfig reducedMotion="user">
       <main className="relative min-h-screen w-full overflow-x-hidden bg-[var(--color-obsidian)]">
-        {/* Actual live Sri Vinayaga Textiles landing page — remains behind auth card with smooth blur */}
+        {/* Live underlying page: Explore Collections page when on /explore, otherwise Hero landing page */}
         <div
           aria-hidden={isAuthOpen}
           className={`transition-[filter] duration-300 ${isAuthOpen ? 'pointer-events-none select-none' : ''}`}
         >
-          <HeroSection
-            activeNav={activeNav}
-            onSelectNav={handleSelectNav}
-            onOpenAuth={(mode) => navigate(mode === 'login' ? '/login' : '/signup')}
-            onExploreClick={() => navigate(isVerifiedUser ? '/shop' : '/login')}
-          />
+          {showExploreBg ? (
+            <ExplorePage
+              user={verifiedUser}
+              profileName={displayName}
+              authReady={authReady}
+              signingOut={signingOut}
+              onSelectNav={handleSelectNav}
+              onOpenAuth={(mode) => navigate(mode === 'login' ? '/login' : '/signup')}
+              onSignOut={handleSignOut}
+              onSelectCollection={() => setInfoModal({ type: 'explore' })}
+              onKnowMore={() => setInfoModal({ type: 'about' })}
+            />
+          ) : (
+            <HeroSection
+              activeNav={activeNav}
+              onSelectNav={handleSelectNav}
+              onOpenAuth={(mode) => navigate(mode === 'login' ? '/login' : '/signup')}
+              onExploreClick={() => {
+                if (isVerifiedUser) {
+                  navigate('/explore');
+                } else {
+                  navigate('/login');
+                }
+              }}
+              user={verifiedUser}
+              profileName={displayName}
+              authReady={authReady}
+              signingOut={signingOut}
+              onSignOut={handleSignOut}
+              onExploreCollection={() => navigate('/explore')}
+            />
+          )}
         </div>
 
-        {/* Dedicated /login, /signup, /verify-email, /forgot-password, /reset-password views */}
+        {/* Dedicated /login, /signup, /verify-email, /forgot-password, /reset-password overlays */}
         <AnimatePresence>
           {route === '/login' && (
             <AuthShell
@@ -187,21 +230,21 @@ export function App() {
               }
               onClose={() => navigate('/')}
             >
-              {isVerifiedUser && user ? (
+              {verifiedUser ? (
                 <div className="space-y-5 text-center">
                   <div className="rounded-xl border border-[#e3c992]/70 bg-[#fcf8f1] px-4 py-4">
                     <p className="font-serif text-xl font-semibold text-[#240a05]">{displayName}</p>
-                    <p className="mt-1 text-sm text-[#4e382e]">{user.email}</p>
+                    <p className="mt-1 text-sm text-[#4e382e]">{verifiedUser.email}</p>
                   </div>
                   <div className="flex flex-col gap-3 sm:flex-row">
                     <motion.button
                       type="button"
                       whileHover={{ y: -1 }}
                       whileTap={{ scale: 0.99 }}
-                      onClick={() => navigate('/shop')}
+                      onClick={() => navigate('/')}
                       className="group flex h-[48px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-[12px] bg-[#5b0711] text-[15px] font-semibold text-[#f9efd8] transition-all hover:bg-[#6e0b17]"
                     >
-                      <span>Enter Boutique</span>
+                      <span>Back to Home</span>
                       <ArrowRight className="h-4 w-4 text-[#f2cb72] transition-transform group-hover:translate-x-1" />
                     </motion.button>
                     <button
@@ -221,7 +264,7 @@ export function App() {
                 </div>
               ) : (
                 <LoginForm
-                  onSuccess={() => navigate('/shop')}
+                  onSuccess={() => navigate('/', true)}
                   onSwitchToSignup={() => navigate('/signup')}
                   onForgotPassword={() => navigate('/forgot-password')}
                   onNeedsVerification={goToVerifyEmail}
@@ -238,19 +281,19 @@ export function App() {
               subtitle="Join Sri Vinayaga Textiles and explore timeless elegance."
               onClose={() => navigate('/')}
             >
-              {isVerifiedUser && user ? (
+              {verifiedUser ? (
                 <div className="space-y-5 text-center">
                   <div className="rounded-xl border border-[#e3c992]/70 bg-[#fcf8f1] px-4 py-4">
                     <p className="font-serif text-xl font-semibold text-[#240a05]">{displayName}</p>
-                    <p className="mt-1 text-sm text-[#4e382e]">{user.email}</p>
+                    <p className="mt-1 text-sm text-[#4e382e]">{verifiedUser.email}</p>
                   </div>
                   <div className="flex flex-col gap-3 sm:flex-row">
                     <button
                       type="button"
-                      onClick={() => navigate('/shop')}
+                      onClick={() => navigate('/')}
                       className="flex h-[48px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-[12px] bg-[#5b0711] text-[15px] font-semibold text-[#f9efd8] transition-all hover:bg-[#6e0b17]"
                     >
-                      <span>Enter Boutique</span>
+                      <span>Back to Home</span>
                       <ArrowRight className="h-4 w-4 text-[#f2cb72]" />
                     </button>
                     <button
@@ -270,8 +313,7 @@ export function App() {
                     if (needsConfirmation) {
                       goToVerifyEmail(signupEmail);
                     } else {
-                      // Even if Supabase auto-confirms when email confirmation is toggled off, honor verification UI or enter shop
-                      navigate('/shop');
+                      navigate('/', true);
                     }
                   }}
                   onSwitchToLogin={() => navigate('/login')}
@@ -289,7 +331,7 @@ export function App() {
             >
               <VerifyEmailForm
                 initialEmail={pendingEmail || user?.email || ''}
-                onVerified={() => navigate('/shop', true)}
+                onVerified={() => navigate('/', true)}
                 onBackToLogin={() => navigate('/login')}
                 onBackToSignup={() => navigate('/signup')}
               />
@@ -319,7 +361,7 @@ export function App() {
           )}
         </AnimatePresence>
 
-        {/* Info modal for About / Contact links */}
+        {/* Info modal for About / Contact / Collection preview */}
         <PreviewModal modal={infoModal} onClose={() => setInfoModal(null)} />
       </main>
     </MotionConfig>

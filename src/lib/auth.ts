@@ -27,7 +27,7 @@ export function isValidEmail(email: string): boolean {
 
 export function isValidMobile(mobile: string): boolean {
   const digits = mobile.replace(/\D/g, '');
-  return digits.length >= 10 && digits.length <= 15;
+  return digits.length === 10;
 }
 
 export function isUserEmailVerified(user: User | null | undefined): boolean {
@@ -117,6 +117,37 @@ function formatAuthError(error: AuthError | unknown): string {
     return err.message || 'Password does not meet security requirements.';
   }
   return err.message || 'Unable to complete authentication. Please try again.';
+}
+
+export async function fetchUserProfileName(user: User): Promise<string> {
+  try {
+    const { data: profile, error } = await supabase
+      .from('profiles')
+      .select('full_name')
+      .eq('id', user.id)
+      .single();
+
+    if (!error && typeof profile?.full_name === 'string' && profile.full_name.trim()) {
+      return profile.full_name.trim();
+    }
+  } catch {
+    // Fall through to Supabase auth metadata / email fallback
+  }
+
+  const metaName =
+    typeof user.user_metadata?.full_name === 'string'
+      ? user.user_metadata.full_name.trim()
+      : '';
+  if (metaName) return metaName;
+
+  if (user.email) {
+    const prefix = user.email.split('@')[0]?.replace(/[._-]+/g, ' ').trim();
+    if (prefix) {
+      return prefix.charAt(0).toUpperCase() + prefix.slice(1);
+    }
+  }
+
+  return 'Patron';
 }
 
 export function enforceRememberMePolicy(): void {
@@ -229,7 +260,7 @@ export async function signUpWithDetails(
     return { ok: false, message: 'Please enter a valid email address.' };
   }
   if (!isValidMobile(mobileNumber)) {
-    return { ok: false, message: 'Please enter a valid mobile number (10–15 digits).' };
+    return { ok: false, message: 'Please enter 10 digit mobile number.' };
   }
   if (payload.password.length < 8) {
     return { ok: false, message: 'Password must be at least 8 characters long.' };
