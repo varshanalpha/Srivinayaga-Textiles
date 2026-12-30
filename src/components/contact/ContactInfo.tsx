@@ -6,19 +6,23 @@ const INFO_ITEMS = [
     id: 'store',
     icon: MapPin,
     title: 'Our Store',
-    lines: ['No. 12, South Masi Street,', 'Madurai – 625001, Tamil Nadu, India.'],
+    lines: [
+      'Pulivendula Ring Road,',
+      'Near New Bus Stand, Pulivendula,',
+      'Kadapa District – 516390, Andhra Pradesh.',
+    ],
   },
   {
     id: 'phone',
     icon: Phone,
     title: 'Call Us',
-    lines: ['+91 98765 43210', '+91 93678 54321'],
+    lines: ['+91 79897 20070', '+91 63039 58963'],
   },
   {
     id: 'email',
     icon: Mail,
     title: 'Email Us',
-    lines: ['info@srivinayagatextiles.com'],
+    lines: ['info.srivinayagatextiles@gmail.com'],
   },
 ];
 

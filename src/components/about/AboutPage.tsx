@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { CalendarDays, Gem, Layers, Leaf, MapPin, Users } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { Navbar, type NavKey } from '../Navbar';
@@ -112,6 +112,8 @@ export function AboutPage({
   onOpenAuth,
   onSignOut,
 }: AboutPageProps) {
+  const prefersReducedMotion = useReducedMotion();
+
   return (
     <div className="relative flex min-h-screen w-full flex-col overflow-x-clip bg-[#FFF7EB] text-[#33221C]">
       {/* Full-bleed supplied warm ivory background with 4 golden floral corners & bottom-right Madurai temple gopuram */}
@@ -214,18 +216,29 @@ export function AboutPage({
                 className="hidden h-[230px] w-[1.5px] rounded-full bg-gradient-to-b from-[#E6B85C]/25 via-[#C58A24] to-[#E6B85C]/25 md:block"
               />
 
-              {/* RIGHT COLUMN: Official Sri Vinayaga Textiles Ganesha Logo */}
+              {/* RIGHT COLUMN: Lord Ganesha Emblem with gentle floating animation */}
               <motion.div
                 initial={{ opacity: 0, scale: 0.94 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.85, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
                 className="flex justify-center"
               >
-                <img
-                  src="/assets/Logo.png"
-                  alt="Sri Vinayaga Textiles — Official Brand Logo"
-                  className="block h-auto w-[220px] max-w-full select-none object-contain sm:w-[255px] lg:w-[285px]"
+                <motion.img
+                  src="/assets/about/ganesha-emblem.png"
+                  alt="Sri Vinayaga Textiles — Lord Ganesha Emblem"
+                  className="block h-[220px] w-auto max-w-full select-none object-contain drop-shadow-[0_12px_26px_rgba(84,21,28,0.12)] will-change-transform sm:h-[250px] lg:h-[280px]"
                   draggable={false}
+                  animate={prefersReducedMotion ? undefined : { y: [0, -10, 0] }}
+                  transition={
+                    prefersReducedMotion
+                      ? undefined
+                      : {
+                          duration: 4.2,
+                          repeat: Infinity,
+                          repeatType: 'loop',
+                          ease: 'easeInOut',
+                        }
+                  }
                 />
               </motion.div>
             </div>

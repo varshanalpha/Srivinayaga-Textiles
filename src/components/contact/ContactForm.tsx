@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   ChevronDown,
   Loader2,
@@ -29,6 +29,7 @@ const INITIAL_FORM: ContactEnquiryPayload = {
 };
 
 export function ContactForm() {
+  const prefersReducedMotion = useReducedMotion();
   const [form, setForm] = useState<ContactEnquiryPayload>(INITIAL_FORM);
   const [errors, setErrors] = useState<ContactFieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -96,8 +97,22 @@ export function ContactForm() {
       initial={{ opacity: 0, y: 22 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.78, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
-      className="w-full min-w-0 rounded-[20px] border-[1.25px] border-[#d9b266] bg-[#FFFBF4]/94 p-5 shadow-[0_20px_48px_rgba(100,28,37,0.09)] sm:p-6"
+      className="w-full min-w-0"
     >
+      <motion.div
+        animate={prefersReducedMotion ? undefined : { y: [0, -7, 0] }}
+        transition={
+          prefersReducedMotion
+            ? undefined
+            : {
+                duration: 4.6,
+                repeat: Infinity,
+                repeatType: 'loop',
+                ease: 'easeInOut',
+              }
+        }
+        className="w-full min-w-0 rounded-[20px] border-[1.25px] border-[#d9b266] bg-[#FFFBF4]/94 p-5 shadow-[0_20px_48px_rgba(100,28,37,0.09)] will-change-transform sm:p-6"
+      >
       <h2 className="font-serif text-[clamp(22px,2vw,28px)] font-bold leading-tight text-[#641C25]">
         Send us a Message
       </h2>
@@ -317,6 +332,7 @@ export function ContactForm() {
           )}
         </motion.button>
       </form>
+      </motion.div>
     </motion.div>
   );
 }
