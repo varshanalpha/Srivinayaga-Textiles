@@ -24,7 +24,7 @@ export function FeatureCard({ icon: Icon, title, index }: FeatureCardProps) {
       <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#ebd2af] bg-gradient-to-br from-[#fae4b8] to-[#f1d194] text-[#4A1010] shadow-[inset_0_1px_2px_rgba(255,255,255,0.75)] transition-transform duration-300 group-hover:scale-105">
         <Icon className="h-[20px] w-[20px] stroke-[1.75] transition-transform duration-300 group-hover:rotate-[-4deg]" />
       </div>
-      <span className="min-w-0 pr-2.5 font-sans text-[14px] font-semibold leading-snug text-[#2d0c09] sm:text-[14.5px] xl:text-[15px]">
+      <span className="min-w-0 pr-2.5 font-['Times_New_Roman',Times,serif] text-[16px] font-bold leading-snug tracking-[0.005em] text-[#4A1010] sm:text-[17px] xl:text-[17.5px]">
         {title}
       </span>
     </motion.div>
