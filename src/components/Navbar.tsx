@@ -16,10 +16,6 @@ interface NavbarProps {
   onSignOut: () => void;
   onExploreCollection: () => void;
   variant?: 'dark' | 'light';
-  /** When true, pins one persistent static navbar across Home & Explore scrolling */
-  fixed?: boolean;
-  /** Gently softens/blurs header when an auth overlay is open */
-  dimmed?: boolean;
 }
 
 const EXPLORE_COLLECTIONS = [
@@ -40,8 +36,6 @@ export function Navbar({
   onSignOut,
   onExploreCollection,
   variant = 'dark',
-  fixed = true,
-  dimmed = false,
 }: NavbarProps) {
   const isLight = variant === 'light';
   const [exploreOpen, setExploreOpen] = useState(false);
@@ -92,7 +86,10 @@ export function Navbar({
   const handleLinkClick = (key: NavKey, hasDropdown?: boolean) => {
     onSelectNav(key);
     if (hasDropdown && isLight) {
+      setExploreOpen((prev) => !prev);
+    } else if (hasDropdown && !isLight) {
       setExploreOpen(false);
+      onExploreCollection();
     } else {
       setExploreOpen(false);
       setMobileMenuOpen(false);
@@ -113,26 +110,17 @@ export function Navbar({
   };
 
   return (
-    <header
-      className={`${
-        fixed ? 'fixed inset-x-0 top-0' : 'relative'
-      } z-40 w-full pointer-events-none transition-[filter,opacity] duration-300 ${
-        dimmed ? 'blur-[6px] opacity-80' : ''
-      }`}
-    >
-      {/* Subtle seamless backdrop tint when over the light Explore section */}
+    <header className="relative z-40 w-full">
       <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 top-0 h-[108px] bg-gradient-to-b from-[#FFF5E9]/90 via-[#FFF5E9]/55 to-transparent transition-opacity duration-500 ease-out ${
-          isLight ? 'opacity-100' : 'opacity-0'
+        className={`relative flex w-full justify-between ${
+          isLight
+            ? 'mx-auto max-w-[1440px] items-center px-5 pt-3 pb-0 sm:px-8 sm:pt-3.5 sm:pb-0 lg:items-start lg:px-10 lg:pt-3 lg:pb-0 xl:px-12'
+            : 'items-start px-5 pt-4 sm:px-8 sm:pt-5 lg:px-0 lg:pt-0'
         }`}
-      />
-
-      {/* Stable single layout coordinates so logo, links, and auth controls NEVER jump during scroll */}
-      <div className="relative flex w-full items-start justify-between px-5 pt-3 sm:px-8 sm:pt-3.5 lg:px-0 lg:pt-0">
-        {/* Top-left Official Brand Logo — untouched PNG, fixed in place */}
+      >
+        {/* Top-left Official Brand Logo — untouched PNG, no background or container */}
         <motion.a
-          href="#home"
+          href="/"
           onClick={(e) => {
             e.preventDefault();
             onSelectNav('home');
@@ -141,7 +129,9 @@ export function Navbar({
             setMobileMenuOpen(false);
           }}
           aria-label="Sri Vinayaga Textiles — Home"
-          className="pointer-events-auto relative z-50 block shrink-0 lg:mt-[2.1vh] lg:ml-[4.9vw]"
+          className={`relative z-50 block shrink-0 ${
+            isLight ? '' : 'lg:mt-[2.1vh] lg:ml-[4.9vw]'
+          }`}
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.75, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
@@ -149,15 +139,23 @@ export function Navbar({
           <img
             src="/assets/Logo.png"
             alt="Sri Vinayaga Textiles logo"
-            className="block h-auto w-[108px] max-w-full select-none object-contain sm:w-[128px] lg:w-[11vw] lg:min-w-[138px] lg:max-w-[200px]"
+            className={`block h-auto max-w-full select-none object-contain ${
+              isLight
+                ? 'w-[126px] sm:w-[144px] lg:w-[152px] xl:w-[160px]'
+                : 'w-[108px] sm:w-[132px] lg:w-[11.4vw] lg:min-w-[138px] lg:max-w-[235px]'
+            }`}
             draggable={false}
           />
         </motion.a>
 
-        {/* Desktop Navigation — stays strictly stationary while Home/Explore glide below */}
+        {/* Desktop Navigation */}
         <motion.nav
           aria-label="Primary navigation"
-          className="pointer-events-auto hidden lg:flex items-center lg:mt-[5.2vh] lg:ml-[10.4vw] lg:mr-auto lg:gap-[3.9vw]"
+          className={`hidden lg:flex items-center ${
+            isLight
+              ? 'mx-auto lg:mt-[28px] gap-10 xl:gap-12'
+              : 'lg:mt-[5.25vh] lg:ml-[10.4vw] lg:mr-auto lg:gap-[3.9vw]'
+          }`}
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.75, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
@@ -179,9 +177,11 @@ export function Navbar({
                     aria-haspopup="menu"
                     onClick={() => handleLinkClick(item.key, true)}
                     data-active={isActive}
-                    className={`nav-underline flex cursor-pointer items-center gap-[0.35vw] text-[clamp(14px,1.22vw,21px)] font-medium leading-none tracking-[0.01em] transition-colors duration-400 ease-out ${navTextClass(
-                      isActive
-                    )}`}
+                    className={`nav-underline flex cursor-pointer items-center gap-1.5 font-medium leading-none tracking-[0.01em] transition-colors duration-250 ${
+                      isLight
+                        ? 'text-[16px] xl:text-[17px]'
+                        : 'text-[clamp(14px,1.26vw,24px)] gap-[0.35vw]'
+                    } ${navTextClass(isActive)}`}
                   >
                     <span>{item.label}</span>
                     <ChevronDown
@@ -199,7 +199,7 @@ export function Navbar({
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 6, scale: 0.98 }}
                         transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                        className={`absolute left-0 top-[calc(100%+16px)] min-w-[215px] rounded-xl border p-2 shadow-[0_20px_48px_rgba(24,8,2,0.22)] backdrop-blur-lg transition-colors duration-300 ${
+                        className={`absolute left-0 top-[calc(100%+16px)] min-w-[215px] rounded-xl border p-2 shadow-[0_20px_48px_rgba(24,8,2,0.22)] backdrop-blur-lg ${
                           isLight
                             ? 'border-[#e3c694]/80 bg-[#fff8ee]/95'
                             : 'border-[#ead098]/35 bg-[#1e0b03]/92'
@@ -236,9 +236,11 @@ export function Navbar({
                 type="button"
                 onClick={() => handleLinkClick(item.key)}
                 data-active={isActive}
-                className={`nav-underline cursor-pointer text-[clamp(14px,1.22vw,21px)] font-medium leading-none tracking-[0.01em] transition-colors duration-400 ease-out ${navTextClass(
-                  isActive
-                )}`}
+                className={`nav-underline cursor-pointer font-medium leading-none tracking-[0.01em] transition-colors duration-250 ${
+                  isLight
+                    ? 'text-[16px] xl:text-[17px]'
+                    : 'text-[clamp(14px,1.26vw,24px)]'
+                } ${navTextClass(isActive)}`}
               >
                 {item.label}
               </button>
@@ -246,9 +248,13 @@ export function Navbar({
           })}
         </motion.nav>
 
-        {/* Desktop Right Side — Constant min width prevents layout shift & smoothly cross-fades theme */}
+        {/* Desktop Right Side — Constant min width prevents layout shift & flash */}
         <motion.div
-          className="pointer-events-auto hidden lg:flex items-center justify-end lg:mt-[3.4vh] lg:mr-[2.4vw] lg:gap-[1vw] lg:min-w-[13.9vw] lg:min-h-[38px] lg:h-[4.6vh] lg:max-h-[48px]"
+          className={`hidden lg:flex items-center justify-end ${
+            isLight
+              ? 'lg:mt-[15px] min-w-[180px] gap-2.5 h-[44px]'
+              : 'lg:mt-[3.4vh] lg:mr-[2.4vw] lg:gap-[1vw] lg:min-w-[13.9vw] lg:min-h-[38px] lg:h-[4.6vh] lg:max-h-[48px]'
+          }`}
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.75, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
@@ -264,16 +270,16 @@ export function Navbar({
                 onClick={() => setUserMenuOpen((prev) => !prev)}
                 whileHover={{ y: -1 }}
                 whileTap={{ scale: 0.985 }}
-                className={`inline-flex h-[4.6vh] min-h-[38px] max-h-[48px] max-w-[18vw] cursor-pointer items-center gap-2 px-3.5 text-[clamp(13px,1vw,16px)] font-medium leading-none tracking-[0.015em] backdrop-blur-md transition-all duration-500 ease-out ${
+                className={`inline-flex cursor-pointer items-center gap-2 font-medium leading-none tracking-[0.015em] backdrop-blur-md transition-all ${
                   isLight
-                    ? 'rounded-full border border-[#e3c382] bg-gradient-to-b from-[#8f581d]/95 to-[#593108]/95 text-[#fff6e5] shadow-[0_8px_22px_rgba(74,36,8,0.28),inset_0_1px_0_rgba(255,232,184,0.42)] hover:from-[#a16422] hover:to-[#653809]'
-                    : 'cta-glow rounded-[10px] border-[1.25px] border-[#ead098]/70 bg-[#1e0b03]/45 text-[#faf5eb] hover:border-[#f8d47c] hover:text-[#f8d47c]'
+                    ? 'h-[44px] max-w-[220px] rounded-full border border-[#e3c382] bg-gradient-to-b from-[#8f581d]/92 to-[#593108]/95 px-3.5 text-[14px] text-[#fff6e5] shadow-[0_8px_22px_rgba(74,36,8,0.28),inset_0_1px_0_rgba(255,232,184,0.42)] hover:from-[#a16422] hover:to-[#653809]'
+                    : 'cta-glow h-[4.6vh] min-h-[38px] max-h-[48px] max-w-[18vw] rounded-[10px] border-[1.25px] border-[#ead098]/70 bg-[#1e0b03]/45 px-3.5 text-[clamp(13px,1.02vw,17px)] text-[#faf5eb] hover:border-[#f8d47c] hover:text-[#f8d47c]'
                 }`}
               >
                 <span
-                  className={`inline-flex shrink-0 items-center justify-center rounded-full border transition-colors duration-400 ${
+                  className={`inline-flex shrink-0 items-center justify-center rounded-full border ${
                     isLight
-                      ? 'h-6 w-6 border-[#f5d288]/70 bg-[#f8d47c]/15 text-[#fce1a1]'
+                      ? 'h-7 w-7 border-[#f5d288]/70 bg-[#f8d47c]/15 text-[#fce1a1]'
                       : 'h-6 w-6 border-[#f8d47c]/50 bg-[#f8d47c]/15 text-[#f8d47c]'
                   }`}
                 >
@@ -296,7 +302,7 @@ export function Navbar({
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.97 }}
                     transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                    className={`absolute right-0 top-[calc(100%+12px)] min-w-[215px] overflow-hidden rounded-xl border p-2 backdrop-blur-lg transition-colors duration-300 ${
+                    className={`absolute right-0 top-[calc(100%+12px)] min-w-[215px] overflow-hidden rounded-xl border p-2 backdrop-blur-lg ${
                       isLight
                         ? 'border-[#e3c694] bg-[#fff8ee]/95 shadow-[0_20px_48px_rgba(74,16,16,0.18)]'
                         : 'border-[#ead098]/40 bg-[#1d0b03]/94 shadow-[0_22px_52px_rgba(0,0,0,0.68)]'
@@ -355,11 +361,11 @@ export function Navbar({
                 whileHover={{ y: -1 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => onOpenAuth('login')}
-                className={`inline-flex cursor-pointer items-center justify-center rounded-[10px] border-[1.25px] px-[1.45vw] py-[0.95vh] text-[clamp(13px,0.98vw,17px)] font-medium leading-none tracking-[0.015em] transition-all duration-400 lg:min-w-[5.9vw] lg:min-h-[38px] lg:h-[4.6vh] lg:max-h-[48px] ${
+                className={
                   isLight
-                    ? 'border-[#4A1010]/45 bg-transparent text-[#4A1010] hover:bg-[#4A1010]/8'
-                    : 'cta-glow border-[var(--color-gold-border)] bg-transparent text-[var(--color-ivory)]'
-                }`}
+                    ? 'inline-flex h-[40px] cursor-pointer items-center justify-center rounded-full border border-[#4A1010]/45 bg-transparent px-5 text-[14px] font-medium text-[#4A1010] transition-colors hover:bg-[#4A1010]/8'
+                    : 'cta-glow inline-flex cursor-pointer items-center justify-center rounded-[10px] border-[1.25px] border-[var(--color-gold-border)] bg-transparent px-[1.45vw] py-[0.95vh] text-[clamp(13px,0.98vw,17px)] font-medium leading-none tracking-[0.015em] text-[var(--color-ivory)] lg:min-w-[5.9vw] lg:min-h-[38px] lg:h-[4.6vh] lg:max-h-[48px]'
+                }
               >
                 Login
               </motion.button>
@@ -368,11 +374,11 @@ export function Navbar({
                 whileHover={{ y: -1 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => onOpenAuth('signup')}
-                className={`inline-flex cursor-pointer items-center justify-center rounded-[10px] border-[1.25px] border-transparent px-[1.45vw] py-[0.95vh] text-[clamp(13px,0.98vw,17px)] font-medium leading-none tracking-[0.015em] transition-all duration-400 lg:min-w-[7vw] lg:min-h-[38px] lg:h-[4.6vh] lg:max-h-[48px] ${
+                className={
                   isLight
-                    ? 'bg-gradient-to-b from-[#8f581d] to-[#593108] text-[#fff6e5] shadow-[0_6px_18px_rgba(74,36,8,0.22)] hover:from-[#a16422] hover:to-[#653809]'
-                    : 'signup-glow bg-[var(--color-gold-champagne)] text-[var(--color-btn-ink)]'
-                }`}
+                    ? 'inline-flex h-[40px] cursor-pointer items-center justify-center rounded-full bg-gradient-to-b from-[#8f581d] to-[#593108] px-5 text-[14px] font-medium text-[#fff6e5] shadow-[0_6px_18px_rgba(74,36,8,0.22)] transition-all hover:from-[#a16422] hover:to-[#653809]'
+                    : 'signup-glow inline-flex cursor-pointer items-center justify-center rounded-[10px] border-[1.25px] border-transparent bg-[var(--color-gold-champagne)] px-[1.45vw] py-[0.95vh] text-[clamp(13px,0.98vw,17px)] font-medium leading-none tracking-[0.015em] text-[var(--color-btn-ink)] lg:min-w-[7vw] lg:min-h-[38px] lg:h-[4.6vh] lg:max-h-[48px]'
+                }
               >
                 Sign Up
               </motion.button>
@@ -381,7 +387,7 @@ export function Navbar({
         </motion.div>
 
         {/* Tablet & Mobile Controls */}
-        <div className="pointer-events-auto flex items-center gap-2.5 pt-1.5 lg:hidden">
+        <div className={`flex items-center gap-2.5 lg:hidden ${isLight ? 'pt-0' : 'pt-2'}`}>
           {!authReady ? (
             <div aria-hidden="true" className="hidden h-8 w-[142px] sm:block" />
           ) : user ? (
@@ -391,7 +397,7 @@ export function Navbar({
                 aria-expanded={userMenuOpen}
                 aria-haspopup="menu"
                 onClick={() => setUserMenuOpen((prev) => !prev)}
-                className={`inline-flex max-w-[190px] cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-medium backdrop-blur-sm transition-all duration-400 ${
+                className={`inline-flex max-w-[190px] cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-medium backdrop-blur-sm transition-colors ${
                   isLight
                     ? 'border-[#e3c382] bg-gradient-to-b from-[#8f581d] to-[#593108] text-[#fff6e5]'
                     : 'border-[#ead098]/70 bg-[#1e0b03]/55 text-[#faf5eb] hover:border-[#f8d47c] hover:text-[#f8d47c]'
@@ -470,7 +476,7 @@ export function Navbar({
               <button
                 type="button"
                 onClick={() => onOpenAuth('login')}
-                className={`hidden sm:inline-flex cursor-pointer items-center justify-center rounded-lg border px-3.5 py-1.5 text-[13px] font-medium transition-all duration-400 ${
+                className={`hidden sm:inline-flex cursor-pointer items-center justify-center rounded-lg border px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
                   isLight
                     ? 'border-[#4A1010]/45 text-[#4A1010] hover:bg-[#4A1010]/8'
                     : 'border-[var(--color-gold-border)] text-[var(--color-ivory)] hover:bg-[#f8d47c]/10'
@@ -481,7 +487,7 @@ export function Navbar({
               <button
                 type="button"
                 onClick={() => onOpenAuth('signup')}
-                className={`hidden sm:inline-flex cursor-pointer items-center justify-center rounded-lg px-3.5 py-1.5 text-[13px] font-medium transition-all duration-400 ${
+                className={`hidden sm:inline-flex cursor-pointer items-center justify-center rounded-lg px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
                   isLight
                     ? 'bg-[#6c3c0e] text-[#fff6e5] hover:bg-[#7d4712]'
                     : 'bg-[var(--color-gold-champagne)] text-[var(--color-btn-ink)] hover:bg-[var(--color-gold-champagne-hover)]'
@@ -496,7 +502,7 @@ export function Navbar({
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className={`inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border backdrop-blur-sm transition-all duration-400 ${
+            className={`inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border backdrop-blur-sm transition-colors ${
               isLight
                 ? 'border-[#d99b24]/60 bg-[#fff8ee]/80 text-[#4A1010] hover:border-[#4A1010]'
                 : 'border-[var(--color-gold-border)]/70 bg-[#1c0a02]/65 text-[var(--color-ivory)] hover:border-[var(--color-gold-champagne)]'
@@ -515,7 +521,7 @@ export function Navbar({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className={`pointer-events-auto mx-5 mt-3 rounded-2xl border p-5 backdrop-blur-xl sm:mx-8 lg:hidden ${
+            className={`mx-5 mt-3 rounded-2xl border p-5 backdrop-blur-xl sm:mx-8 lg:hidden ${
               isLight
                 ? 'border-[#e3c694] bg-[#fff8ee]/96 shadow-[0_20px_48px_rgba(74,16,16,0.16)]'
                 : 'border-[#ead098]/35 bg-[#1b0902]/94 shadow-[0_24px_60px_rgba(0,0,0,0.72)]'

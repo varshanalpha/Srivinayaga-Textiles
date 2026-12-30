@@ -10,12 +10,12 @@ interface FeatureCardProps {
 export function FeatureCard({ icon: Icon, title, index }: FeatureCardProps) {
   return (
     <motion.div
-      initial={{ opacity: 0, x: 24 }}
+      initial={{ opacity: 0, x: 18 }}
       whileInView={{ opacity: 1, x: 0 }}
-      viewport={{ once: false, amount: 0.2 }}
+      viewport={{ once: true, amount: 0.3 }}
       transition={{
         duration: 0.55,
-        delay: 0.08 + index * 0.09,
+        delay: 0.1 + index * 0.1,
         ease: [0.22, 1, 0.36, 1],
       }}
       whileHover={{ y: -2 }}

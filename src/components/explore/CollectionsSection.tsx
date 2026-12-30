@@ -86,10 +86,9 @@ export function CollectionsSection({ onSelectCollection }: CollectionsSectionPro
     >
       {/* Centered Heading with Gold Lotus & Flanking Lines */}
       <motion.div
-        initial={{ opacity: 0, y: 24 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: false, amount: 0.25 }}
-        transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
         className="mb-4 text-center sm:mb-5 xl:mb-5"
       >
         <div className="mb-1 flex justify-center">
