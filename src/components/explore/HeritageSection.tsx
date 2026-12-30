@@ -24,10 +24,10 @@ export function HeritageSection({ onKnowMore }: HeritageSectionProps) {
       <div className="grid w-full grid-cols-1 items-center gap-8 xl:grid-cols-[minmax(0,1.02fr)_minmax(0,1fr)_auto_minmax(0,0.88fr)] xl:gap-8">
         {/* LEFT: Stationary golden arch & lotus stalks — ONLY inner red Banarasi silk waves gently */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+          initial={{ opacity: 0, y: 28, scale: 0.98 }}
+          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          viewport={{ once: false, amount: 0.15 }}
+          transition={{ duration: 0.68, ease: [0.22, 1, 0.36, 1] }}
           className="flex w-full min-w-0 justify-center"
         >
           <div className="flex w-full max-w-[410px] items-center justify-center xl:max-w-[430px]">
@@ -51,10 +51,10 @@ export function HeritageSection({ onKnowMore }: HeritageSectionProps) {
 
         {/* CENTER: About Our Heritage Copy */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.72, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+          viewport={{ once: false, amount: 0.2 }}
+          transition={{ duration: 0.64, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
           className="min-w-0 text-center xl:text-left"
         >
           {/* Small Gold Lotus + Horizontal Gold Line */}

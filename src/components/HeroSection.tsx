@@ -1,60 +1,57 @@
-import { motion } from 'framer-motion';
+import { useRef } from 'react';
+import { motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
-import type { User } from '@supabase/supabase-js';
 import { LotusOrnament } from './LotusOrnament';
-import { Navbar, type NavKey } from './Navbar';
 import { SwingingDiyas } from './SwingingDiyas';
 import { SilkSareeCanvas } from './SilkSareeCanvas';
 
 interface HeroSectionProps {
-  activeNav: NavKey;
-  onSelectNav: (nav: NavKey) => void;
-  onOpenAuth: (mode: 'login' | 'signup') => void;
   onExploreClick: () => void;
-  user: User | null;
-  profileName: string;
-  authReady: boolean;
-  signingOut: boolean;
-  onSignOut: () => void;
-  onExploreCollection: () => void;
 }
 
 const lineOneWords = ['Drape', 'the'];
 const lineTwoWords = ['Timeless', 'Elegance'];
 
-export function HeroSection({
-  activeNav,
-  onSelectNav,
-  onOpenAuth,
-  onExploreClick,
-  user,
-  profileName,
-  authReady,
-  signingOut,
-  onSignOut,
-  onExploreCollection,
-}: HeroSectionProps) {
+export function HeroSection({ onExploreClick }: HeroSectionProps) {
+  const sectionRef = useRef<HTMLElement>(null);
+
+  // Smooth scroll-linked parallax as the Home page glides beneath the static Navbar into Explore
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end start'],
+  });
+
+  const bgY = useTransform(scrollYProgress, [0, 1], ['0%', '10%']);
+  const diyasY = useTransform(scrollYProgress, [0, 1], ['0%', '6%']);
+  const modelY = useTransform(scrollYProgress, [0, 1], ['0%', '5%']);
+  const modelOpacity = useTransform(scrollYProgress, [0, 0.9], [1, 0.72]);
+  const copyY = useTransform(scrollYProgress, [0, 1], [0, -56]);
+  const copyOpacity = useTransform(scrollYProgress, [0, 0.72], [1, 0.15]);
+
   return (
     <section
+      ref={sectionRef}
       id="home"
       aria-label="Sri Vinayaga Textiles Hero"
       className="relative flex min-h-screen w-full flex-col overflow-hidden bg-[var(--color-obsidian)] lg:h-screen lg:min-h-[600px]"
     >
-      {/* LAYER 1: Native Clean Temple Background (all three original diyas removed) */}
+      {/* LAYER 1: Native Clean Temple Background (subtle scroll parallax) */}
       <motion.div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
         style={{
           backgroundImage: "url('/assets/temple-background-clean.jpg')",
+          y: bgY,
         }}
         initial={{ opacity: 0, scale: 1.03 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 1.25, ease: [0.22, 1, 0.36, 1] }}
       />
 
-      {/* LAYER 2: Three Independent Transparent Hanging Diyas (pendulum swing + subtle flame flicker) */}
+      {/* LAYER 2: Three Independent Transparent Hanging Diyas */}
       <motion.div
         className="pointer-events-none absolute inset-0 z-[1]"
+        style={{ y: diyasY }}
         initial={{ opacity: 0, scale: 1.03 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 1.25, ease: [0.22, 1, 0.36, 1] }}
@@ -62,15 +59,16 @@ export function HeroSection({
         <SwingingDiyas />
       </motion.div>
 
-      {/* Whisper-subtle left-edge scrim only for guaranteed mobile/tablet legibility; desktop lighting stays pure */}
+      {/* Whisper-subtle left-edge scrim only for guaranteed mobile/tablet legibility */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-b from-[#1a0801]/55 via-[#1a0801]/25 to-[#1a0801]/45 lg:bg-gradient-to-r lg:from-[#1e0a02]/38 lg:via-transparent lg:to-transparent lg:w-[48%]"
       />
 
-      {/* LAYER 2: Independent Foreground Saree Model (GPU WebGL silk-only breeze shader) */}
+      {/* LAYER 2B: Foreground Saree Model (GPU WebGL silk-only breeze shader + smooth scroll glide) */}
       <motion.div
         className="pointer-events-none relative z-10 order-3 mt-auto flex w-full justify-end self-end overflow-visible lg:pointer-events-none lg:absolute lg:inset-0 lg:order-none lg:mt-0 lg:block"
+        style={{ y: modelY, opacity: modelOpacity }}
         initial={{ opacity: 0, y: 42 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 1.15, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
@@ -83,22 +81,12 @@ export function HeroSection({
         />
       </motion.div>
 
-      {/* LAYER 3: Header Navigation + Editorial Hero Content */}
-      <div className="relative z-20 flex w-full flex-col lg:h-full">
-        <Navbar
-          activeNav={activeNav}
-          onSelectNav={onSelectNav}
-          onOpenAuth={onOpenAuth}
-          user={user}
-          profileName={profileName}
-          authReady={authReady}
-          signingOut={signingOut}
-          onSignOut={onSignOut}
-          onExploreCollection={onExploreCollection}
-        />
-
-        {/* Hero Copy Block — left-aligned matching reference proportions */}
-        <div className="relative z-20 px-6 pb-4 pt-8 sm:px-10 sm:pt-10 lg:px-0 lg:pb-0 lg:pt-0 lg:absolute lg:left-[6.35vw] lg:top-[31.2vh] lg:max-w-[42vw]">
+      {/* LAYER 3: Editorial Hero Content (scrolls smoothly with the page under static Navbar) */}
+      <div className="relative z-20 flex w-full flex-col pt-[108px] sm:pt-[124px] lg:h-full lg:pt-0">
+        <motion.div
+          style={{ y: copyY, opacity: copyOpacity }}
+          className="relative z-20 px-6 pb-4 pt-6 sm:px-10 sm:pt-8 lg:px-0 lg:pb-0 lg:pt-0 lg:absolute lg:left-[6.35vw] lg:top-[31.2vh] lg:max-w-[42vw]"
+        >
           {/* Decorative gold horizontal rule + lotus ornament */}
           <LotusOrnament className="mb-4 sm:mb-5 lg:mb-[2.3vh]" />
 
@@ -174,7 +162,7 @@ export function HeroSection({
               />
             </motion.button>
           </motion.div>
-        </div>
+        </motion.div>
       </div>
     </section>
   );
